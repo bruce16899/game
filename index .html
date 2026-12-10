@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>打壞人救好人 - 50關大師全模式版</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  body {
+    margin: 0; padding: 10px;
+    background: radial-gradient(circle at top, #2c3e50, #1a252f);
+    color: #fff; font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  header {
+    width: 100%; max-width: 540px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px; gap: 6px;
+  }
+  h1 { font-size: 1.25rem; margin: 0; text-shadow: 0 2px 4px rgba(0,0,0,0.5); flex: 1; }
+  .header-right { display: flex; align-items: center; gap: 6px; }
+  .combo-pill {
+    background: rgba(253, 203, 110, 0.2); border: 1px solid #fdcb6e;
+    color: #ffeaa7; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold;
+  }
+  .combo-pill.fever {
+    background: linear-gradient(90deg, #ff7675, #fdcb6e); color: #2d3436;
+    animation: pulse 0.5s infinite alternate;
+  }
+  .icon-btn {
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+    color: #fff; border-radius: 50%; width: 36px; height: 36px;
+    font-size: 1.05rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+
+  .legend-group {
+    width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px;
+  }
+  .legend-row {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 5px;
+  }
+  .badge {
+    background: rgba(0,0,0,0.38); border: 1px solid rgba(255,255,255,0.15);
+    padding: 3px 8px; border-radius: 16px; font-size: 0.75rem; font-weight: bold;
+    transition: all 0.3s;
+  }
+  .badge.hidden { display: none; }
+  .badge.bad1 { border-color: #ff7675; color: #fab1a0; }
+  .badge.bad2 { border-color: #a29bfe; color: #dfe6e9; }
+  .badge.bad3 { border-color: #74b9ff; color: #81ecec; }
+  .badge.bad4 { border-color: #fdcb6e; color: #ffeaa7; }
+  .badge.bad5 { border-color: #55efc4; color: #81ecec; }
+  .badge.good1 { border-color: #ffeaa7; color: #fff9db; }
+  .badge.good2 { border-color: #55efc4; color: #81ecec; }
+  .badge.good3 { border-color: #fab1a0; color: #ffeaa7; }
+  .badge.good4 { border-color: #fd79a8; color: #ffcccc; }
+  .badge.good5 { border-color: #74b9ff; color: #dfe6e9; }
+
+  #stageBanner {
+    width: 100%; max-width: 540px;
+    background: rgba(9, 132, 227, 0.25); border: 1px solid #74b9ff;
+    color: #dfe6e9; padding: 4px 10px; border-radius: 8px; font-size: 0.78rem;
+    text-align: center; margin-bottom: 6px; font-weight: bold;
+  }
+
+  #specialBanner {
+    display: none; width: 100%; max-width: 540px;
+    background: linear-gradient(90deg, #6c5ce7, #e84393);
+    padding: 4px 10px; border-radius: 8px; font-size: 0.8rem;
+    text-align: center; margin-bottom: 6px; font-weight: bold;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 0.92; } 50% { opacity: 1; transform: scale(1.01); } }
+
+  .hud {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    width: 100%; max-width: 540px; margin-bottom: 8px;
+  }
+  .hud-box {
+    background: rgba(255,255,255,0.1); border-radius: 10px; padding: 5px;
+    text-align: center; border: 1px solid rgba(255,255,255,0.15);
+  }
+  .hud-label { font-size: 0.7rem; color: #b2bec3; }
+  .hud-val { font-size: 1rem; font-weight: bold; margin-top: 2px; }
+
+  .stage-wrapper {
+    width: 100%; max-width: 500px;
+    perspective: 900px; margin: 8px 0 16px;
+    display: flex; justify-content: center; position: relative;
+  }
+  .board {
+    width: 94%; aspect-ratio: 1 / 1;
+    background-color: #7f8c8d;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 4px),
+      repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 4px),
+      linear-gradient(145deg, #95a5a6, #636e72);
+    border-radius: 22px;
+    padding: 14px;
+    box-shadow: 0 22px 35px rgba(0,0,0,0.6), inset 0 2px 6px rgba(255,255,255,0.4);
+    transform: rotateX(36deg);
+    transform-style: preserve-3d;
+    display: grid; gap: 10px;
+    transition: transform 0.1s, box-shadow 0.3s;
+    position: relative;
+  }
+  .board.fever-glow {
+    box-shadow: 0 0 28px #fdcb6e, inset 0 0 18px #ffeaa7;
+    border: 2px solid #ffeaa7;
+  }
+  .board.shake { animation: boardShake 0.25s; }
+  @keyframes boardShake {
+    0%,100% { transform: rotateX(36deg) translateX(0); }
+    25% { transform: rotateX(36deg) translateX(-8px); }
+    75% { transform: rotateX(36deg) translateX(8px); }
+  }
+
+  .slot {
+    position: relative;
+    display: flex; justify-content: center; align-items: flex-end;
+    transform-style: preserve-3d;
+  }
+  .ground-shadow {
+    width: 68%; height: 26%;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 75%);
+    border-radius: 50%;
+    position: absolute; bottom: 8%;
+  }
+
+  .character {
+    position: absolute; bottom: 16%;
+    width: 82%; height: 95%;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    transform: rotateX(-36deg) translateY(35px) scale(0.1);
+    transform-origin: bottom center;
+    opacity: 0; pointer-events: none;
+    transition: transform 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28), opacity 0.15s;
+    cursor: pointer; z-index: 10;
+  }
+  .character.up {
+    transform: rotateX(-36deg) translateY(-16px) scale(1);
+    opacity: 1; pointer-events: auto;
+  }
+  .character.feint-dodge {
+    transform: rotateX(-36deg) translateY(-16px) translateX(26px) scale(0.95);
+  }
+  .character.wind-drift {
+    transition: transform 1.2s linear;
+    transform: rotateX(-36deg) translateY(-16px) translateX(34px) scale(1);
+  }
+  .character.feint-spin {
+    animation: spinMorph 0.35s ease-in-out;
+  }
+  @keyframes spinMorph {
+    0% { transform: rotateX(-36deg) translateY(-16px) rotateY(0deg) scale(1); }
+    50% { transform: rotateX(-36deg) translateY(-32px) rotateY(180deg) scale(1.15); }
+    100% { transform: rotateX(-36deg) translateY(-16px) rotateY(360deg) scale(1); }
+  }
+  .character.hit-squash {
+    transform: rotateX(-36deg) translateY(-4px) scale(1.25, 0.55) !important;
+    transition: transform 0.08s ease-out;
+  }
+
+  .char-body {
+    width: 54px; height: 54px; border-radius: 50%;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 30px; position: relative;
+    box-shadow: 0 8px 14px rgba(0,0,0,0.45), inset 0 -5px 8px rgba(0,0,0,0.25), inset 0 4px 6px rgba(255,255,255,0.5);
+  }
+
+  /* 迷霧遮罩 */
+  .fog-cover {
+    position: absolute; inset: -6px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(236,240,241,0.96) 40%, rgba(189,195,199,0.88) 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; color: #636e72; font-weight: bold;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  .character.fogged .fog-cover { opacity: 1; }
+
+  .halo {
+    position: absolute; top: -12px; width: 34px; height: 10px;
+    border: 3px solid #ffd700; border-radius: 50%;
+    box-shadow: 0 0 8px #ffd700;
+  }
+  .wings {
+    position: absolute; width: 72px; display: flex; justify-content: space-between;
+    font-size: 15px; z-index: -1;
+  }
+
+  .type-good1 .char-body { background: radial-gradient(circle at 35% 30%, #fff9db, #ffeaa7 65%, #fdcb6e); border: 2px solid #fff; }
+  .type-good2 .char-body { background: radial-gradient(circle at 35% 30%, #e0fff9, #55efc4 65%, #00b894); border: 2px solid #fff; }
+  .type-good3 .char-body { background: radial-gradient(circle at 35% 30%, #fff0e6, #fab1a0 65%, #e17055); border: 3px solid #ffeaa7; }
+  .type-good3.shield-broken .char-body { border: 3px dashed #ff7675; filter: brightness(0.9); }
+  .type-good4 .char-body { background: radial-gradient(circle at 35% 30%, #ffe6f0, #fd79a8 65%, #e84393); border: 2px solid #fff; }
+  .type-good5 .char-body { background: radial-gradient(circle at 35% 30%, #e3f2fd, #74b9ff 65%, #0984e3); border: 2px solid #fff; }
+
+  .type-bad1 .char-body { background: radial-gradient(circle at 35% 30%, #ff7675, #d63031); }
+  .type-bad2 .char-body { background: radial-gradient(circle at 35% 30%, #a29bfe, #6c5ce7); }
+  .type-bad3 .char-body { background: radial-gradient(circle at 35% 30%, #74b9ff, #0984e3); border: 3px solid #dfe6e9; }
+  .type-bad3.cracked .char-body { border: 3px dashed #ff7675; filter: brightness(1.15); }
+  .type-bad4 .char-body { background: radial-gradient(circle at 35% 30%, #ffeaa7, #e17055); animation: bombTick 0.3s infinite alternate; }
+  .type-bad5 .char-body { background: radial-gradient(circle at 35% 30%, #55efc4, #00b894); border: 2px solid #2d3436; }
+  @keyframes bombTick { from { transform: scale(1); } to { transform: scale(1.07); } }
+
+  .top-tag {
+    position: absolute; top: -15px; color: #fff;
+    font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: bold;
+    border: 1px solid #fff; white-space: nowrap;
+  }
+  .tag-armor { background: #0984e3; }
+  .tag-bomb { background: #d63031; }
+  .tag-shield { background: #00b894; }
+  .tag-bless { background: #e84393; }
+  .tag-time { background: #2d3436; }
+
+  /* 巨型 2x2 魔王 Boss */
+  #bossOverlay {
+    display: none; position: absolute; top: 24%; left: 26%; width: 48%; height: 48%;
+    background: radial-gradient(circle at 35% 30%, #ff7675, #b33939 70%, #2d3436);
+    border: 4px solid #ffeaa7; border-radius: 28px;
+    flex-direction: column; align-items: center; justify-content: center;
+    z-index: 30; cursor: pointer;
+    box-shadow: 0 14px 28px rgba(0,0,0,0.75);
+    animation: bossFloat 1s infinite alternate ease-in-out;
+  }
+  @keyframes bossFloat { from { transform: translateY(0) scale(1); } to { transform: translateY(-6px) scale(1.03); } }
+  .boss-emoji { font-size: 56px; }
+  .boss-hp-bar {
+    width: 80%; height: 10px; background: #2d3436; border-radius: 6px;
+    overflow: hidden; border: 1px solid #fff; margin-top: 6px;
+  }
+  .boss-hp-fill { height: 100%; background: linear-gradient(90deg, #ff7675, #ffeaa7); width: 100%; transition: width 0.15s; }
+  .boss-label { font-size: 0.78rem; font-weight: bold; color: #ffeaa7; margin-top: 3px; }
+
+  .hammer-fx {
+    position: fixed; font-size: 52px; pointer-events: none; z-index: 999;
+    transform-origin: bottom right;
+    animation: hammerSmash 0.25s ease-out forwards;
+  }
+  @keyframes hammerSmash {
+    0% { transform: translate(-50%, -80%) rotate(35deg) scale(1.1); opacity: 1; }
+    50% { transform: translate(-50%, -50%) rotate(-35deg) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -50%) rotate(-35deg) scale(0.9); opacity: 0; }
+  }
+  .float-score {
+    position: fixed; font-size: 1.2rem; font-weight: 900; pointer-events: none; z-index: 1000;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.85);
+    animation: floatUp 0.8s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { transform: translate(-50%, -50%) scale(0.8); opacity: 1; }
+    100% { transform: translate(-50%, -140%) scale(1.15); opacity: 0; }
+  }
+
+  .controls {
+    width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 8px; align-items: center;
+  }
+  .main-btn {
+    width: 100%; padding: 11px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #00b894, #00cec9);
+    color: #fff; font-size: 1.05rem; font-weight: bold; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,184,148,0.4);
+  }
+  .test-row {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; width: 100%;
+  }
+  .test-btn {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25);
+    color: #dfe6e9; padding: 6px 8px; border-radius: 8px; font-size: 0.72rem; cursor: pointer;
+  }
+  .test-btn:hover { background: rgba(255,255,255,0.22); }
+
+  #pauseNotice {
+    display: none; background: rgba(253,203,110,0.2); border: 1px solid #fdcb6e;
+    color: #ffeaa7; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem;
+    margin-bottom: 6px; text-align: center; width: 100%; max-width: 540px;
+  }
+
+  /* 彈窗共用樣式 */
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+    justify-content: center; align-items: center; z-index: 2000; padding: 16px;
+  }
+  .modal-card {
+    background: #2d3436; border: 2px solid #00cec9; border-radius: 20px;
+    padding: 20px; width: 100%; max-width: 400px; text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+  }
+  .modal-card h2 { margin: 0 0 10px; color: #55efc4; font-size: 1.35rem; }
+  .modal-score { font-size: 2rem; font-weight: bold; color: #ffeaa7; margin: 12px 0; }
+  .modal-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .btn-next {
+    background: linear-gradient(135deg, #00b894, #00cec9); color: #fff;
+    border: none; padding: 13px; border-radius: 12px; font-size: 1.08rem; font-weight: bold; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,184,148,0.4);
+  }
+  .btn-rest {
+    background: rgba(255,255,255,0.15); color: #fff;
+    border: 1px solid rgba(255,255,255,0.3); padding: 10px; border-radius: 10px; font-size: 0.9rem; cursor: pointer;
+  }
+
+  /* 簡短圖示版玩法說明卡片 */
+  .guide-list {
+    display: flex; flex-direction: column; gap: 10px; text-align: left; margin: 12px 0;
+  }
+  .guide-item {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,0.08); padding: 10px 12px; border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .guide-icon {
+    font-size: 2rem; min-width: 46px; text-align: center;
+  }
+  .guide-text strong {
+    display: block; font-size: 1.02rem; color: #ffeaa7; margin-bottom: 2px;
+  }
+  .guide-text span {
+    font-size: 0.88rem; color: #dfe6e9; line-height: 1.35; display: block;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔨 打壞人救好人</h1>
+  <div class="header-right">
+    <span class="combo-pill" id="comboPill">連擊 0</span>
+    <button class="icon-btn" id="helpBtn" title="玩法說明">❓</button>
+    <button class="icon-btn" id="soundBtn" title="音效開關">🔊</button>
+  </div>
+</header>
+
+<div class="legend-group">
+  <div class="legend-row">
+    <span class="badge bad1">🥷 匪徒 +10</span>
+    <span class="badge bad2">🕶 首領 +30</span>
+    <span class="badge bad3 hidden" id="badgeBad3">🪖 鐵盔 +50(2下)</span>
+    <span class="badge bad4 hidden" id="badgeBad4">💣 炸彈 +80</span>
+    <span class="badge bad5 hidden" id="badgeBad5">⏳ 竊賊 +60(-2s)</span>
+  </div>
+  <div class="legend-row">
+    <span class="badge good1">😇 天使 -20</span>
+    <span class="badge good2">🧚 精靈 -40</span>
+    <span class="badge good3 hidden" id="badgeGood3">🛡️ 聖盾(擋1次/-60)</span>
+    <span class="badge good4 hidden" id="badgeGood4">💖 祝福(平安+40)</span>
+    <span class="badge good5 hidden" id="badgeGood5">⏰ 時光(+2s/-100)</span>
+  </div>
+</div>
+
+<div id="stageBanner">📊 第 1~10 關｜入門熱身（間隔 0.92s・停留 1.45s）</div>
+<div id="specialBanner"></div>
+<div id="pauseNotice">☕ 已暫停，休息一下！準備好隨時點擊下方按鈕繼續挑戰。</div>
+
+<div class="hud">
+  <div class="hud-box">
+    <div class="hud-label" id="gridInfo">3×3（9 個位置）</div>
+    <div class="hud-val" id="levelVal">第 1 關</div>
+  </div>
+  <div class="hud-box">
+    <div class="hud-label">分數 / 目標</div>
+    <div class="hud-val" id="scoreVal">0 / 70</div>
+  </div>
+  <div class="hud-box">
+    <div class="hud-label">剩餘時間</div>
+    <div class="hud-val" id="timeVal">20 秒</div>
+  </div>
+</div>
+
+<div class="stage-wrapper">
+  <div class="board" id="board"></div>
+  <div id="bossOverlay">
+    <div class="boss-emoji">👹</div>
+    <div class="boss-hp-bar"><div class="boss-hp-fill" id="bossHpFill"></div></div>
+    <div class="boss-label" id="bossHpText">魔王 HP: 15 / 15</div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="main-btn" id="startBtn">開始第 1 關</button>
+  <div class="test-row">
+    <button class="test-btn" onclick="jumpLevel(11)">⚡ 11關(16格)</button>
+    <button class="test-btn" onclick="jumpLevel(20)">🪖🛡️ 20關(各3種)</button>
+    <button class="test-btn" onclick="jumpLevel(30)">💣💖 30關(各4種)</button>
+    <button class="test-btn" onclick="jumpLevel(41)">🎭 41關(假動作)</button>
+    <button class="test-btn" onclick="jumpLevel(50)">👹 50關(巨型Boss)</button>
+    <button class="test-btn" onclick="jumpLevel(51)">🌫️ 51關(迷霧)</button>
+    <button class="test-btn" onclick="jumpLevel(56)">👯 56關(雙生)</button>
+    <button class="test-btn" onclick="jumpLevel(60)">⏳⏰ 60關(第5種)</button>
+    <button class="test-btn" onclick="jumpLevel(61)">🌪️ 61關(狂風)</button>
+  </div>
+</div>
+
+<!-- 開局簡短圖示版玩法說明視窗 -->
+<div class="modal" id="guideModal" style="display: flex;">
+  <div class="modal-card">
+    <h2>📖 遊戲怎麼玩？</h2>
+    <div class="guide-list">
+      <div class="guide-item">
+        <div class="guide-icon">🔨🥷</div>
+        <div class="guide-text">
+          <strong>看到壞人用力敲！</strong>
+          <span>點擊 🥷匪徒、🕶首領 等壞人就能加分。</span>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">😇🙅</div>
+        <div class="guide-text">
+          <strong>看到好人千萬別打！</strong>
+          <span>頭上有光環的 😇天使、🧚精靈 誤打會扣分。</span>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">🎯⏱️</div>
+        <div class="guide-text">
+          <strong>限時內達標就過關</strong>
+          <span>時間結束前達到「目標分數」即可晉級下一關。</span>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">✨🔥</div>
+        <div class="guide-text">
+          <strong>20 關後更多新角色</strong>
+          <span>鐵盔打手要敲 2 下、炸彈要快打，還有魔王戰！</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-next" id="closeGuideBtn">我知道了，開始玩！</button>
+    </div>
+  </div>
+</div>
+
+<!-- 過關結算彈窗 -->
+<div class="modal" id="resultModal">
+  <div class="modal-card">
+    <h2 id="modalTitle">🎉 過關成功！</h2>
+    <div id="modalSub">本關達成目標分數</div>
+    <div class="modal-score" id="modalScore">0 分</div>
+    <div class="modal-btns">
+      <button class="btn-next" id="nextLevelBtn">繼續挑戰下一關</button>
+      <button class="btn-rest" id="restBtn">⏸ 先休息一下（留在主畫面）</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let level = 1;
+  let score = 0;
+  let targetScore = 70;
+  let timeLeft = 20;
+  let combo = 0;
+  let isFever = false;
+  let feverTimeout = null;
+  let isPlaying = false;
+  let soundOn = true;
+  let gameTimer = null;
+  let spawnTimer = null;
+  let slots = [];
+
+  // 保底機率追蹤（確保每關生成的壞人總分遠超目標分數）
+  let spawnedPotentialScore = 0;
+  let consecutiveGoodCount = 0;
+
+  // Boss 狀態
+  let bossActive = false;
+  let bossHp = 15;
+  let bossMaxHp = 15;
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTone(freq, type, duration, vol = 0.15) {
+    if (!soundOn) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  }
+
+  document.getElementById('soundBtn').onclick = () => {
+    soundOn = !soundOn;
+    document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  };
+
+  document.getElementById('helpBtn').onclick = () => {
+    document.getElementById('guideModal').style.display = 'flex';
+  };
+  document.getElementById('closeGuideBtn').onclick = () => {
+    document.getElementById('guideModal').style.display = 'none';
+  };
+
+  function getSpecialMode(lvl) {
+    if (lvl < 51) return 'none';
+    const cycle = Math.floor((lvl - 51) / 5) % 3;
+    if (cycle === 0) return 'fog';
+    if (cycle === 1) return 'twin';
+    return 'wind';
+  }
+
+  function getLevelConfig(lvl) {
+    let gridSize = 3;
+    if (lvl >= 31) gridSize = 5;
+    else if (lvl >= 11) gridSize = 4;
+
+    let duration = lvl >= 31 ? 35 : (lvl >= 11 ? 25 : 20);
+    // 平衡目標分數成長，確保 60~75% 命中率即可穩定過關
+    let target = lvl <= 30 ? (50 + lvl * 18) : (590 + (lvl - 30) * 16);
+
+    let spawnInterval = 900;
+    let stayTime = 1400;
+    let stageDesc = '';
+
+    if (lvl <= 10) {
+      spawnInterval = Math.max(720, 920 - (lvl - 1) * 20);
+      stayTime = Math.max(1150, 1450 - (lvl - 1) * 30);
+      stageDesc = `📊 第 1~10 關｜入門熱身（間隔 ${(spawnInterval/1000).toFixed(2)}s・停留 ${(stayTime/1000).toFixed(2)}s）`;
+    } else if (lvl <= 19) {
+      spawnInterval = Math.max(850, 1050 - (lvl - 11) * 22);
+      stayTime = Math.max(1300, 1600 - (lvl - 11) * 30);
+      stageDesc = `📊 第 11~19 關｜16格減速適應（間隔 ${(spawnInterval/1000).toFixed(2)}s・停留 ${(stayTime/1000).toFixed(2)}s）`;
+    } else if (lvl <= 29) {
+      spawnInterval = Math.max(780, 960 - (lvl - 20) * 18);
+      stayTime = Math.max(1220, 1480 - (lvl - 20) * 25);
+      stageDesc = `📊 第 20~29 關｜各3種解鎖（間隔 ${(spawnInterval/1000).toFixed(2)}s・停留 ${(stayTime/1000).toFixed(2)}s）`;
+    } else if (lvl === 30) {
+      spawnInterval = 820;
+      stayTime = 1350;
+      stageDesc = `📊 第 30 關｜各4種全解鎖（間隔 0.82s・停留 1.35s）`;
+    } else if (lvl <= 35) {
+      spawnInterval = 1000;
+      stayTime = 1350;
+      stageDesc = `📊 第 31~35 關｜25格穩態節奏（間隔 1.00s・停留 1.35s）`;
+    } else if (lvl <= 40) {
+      spawnInterval = 850;
+      stayTime = 1200;
+      stageDesc = `📊 第 36~40 關｜速度進階提升（間隔 0.85s・停留 1.20s）`;
+    } else if (lvl <= 49) {
+      spawnInterval = 720;
+      stayTime = 1120;
+      stageDesc = `📊 第 41~49 關｜假動作模式（間隔 0.72s・停留 1.12s）`;
+    } else {
+      const tier = Math.floor((lvl - 50) / 5);
+      spawnInterval = Math.max(580, 700 - tier * 30);
+      stayTime = Math.max(980, 1120 - tier * 30);
+      stageDesc = `👑 第 ${lvl} 關｜50+大師進階（間隔 ${(spawnInterval/1000).toFixed(2)}s・連擊8開啟狂熱）`;
+    }
+
+    return { gridSize, duration, target, spawnInterval, stayTime, stageDesc };
+  }
+
+  function updateLegendAndHUD() {
+    const cfg = getLevelConfig(level);
+    targetScore = cfg.target;
+    document.getElementById('levelVal').textContent = `第 ${level} 關`;
+    document.getElementById('gridInfo').textContent = `${cfg.gridSize}×${cfg.gridSize}（${cfg.gridSize * cfg.gridSize} 個位置）`;
+    document.getElementById('scoreVal').textContent = `${score} / ${targetScore}`;
+    document.getElementById('timeVal').textContent = `${timeLeft} 秒`;
+    document.getElementById('startBtn').textContent = `開始第 ${level} 關`;
+    document.getElementById('stageBanner').textContent = cfg.stageDesc;
+
+    const pill = document.getElementById('comboPill');
+    pill.textContent = isFever ? `🔥 狂熱中！` : `連擊 ${combo}`;
+    pill.classList.toggle('fever', isFever);
+
+    document.getElementById('badgeBad3').classList.toggle('hidden', level < 20);
+    document.getElementById('badgeGood3').classList.toggle('hidden', level < 20);
+    document.getElementById('badgeBad4').classList.toggle('hidden', level < 30);
+    document.getElementById('badgeGood4').classList.toggle('hidden', level < 30);
+    document.getElementById('badgeBad5').classList.toggle('hidden', level < 60);
+    document.getElementById('badgeGood5').classList.toggle('hidden', level < 60);
+
+    const banner = document.getElementById('specialBanner');
+    const mode = getSpecialMode(level);
+    const isBossLvl = (level >= 50 && level % 10 === 0);
+
+    if (isBossLvl) {
+      banner.style.display = 'block';
+      banner.textContent = '👹 魔王首領戰！狂點中央巨型 Boss（擊敗 +300 分）！';
+    } else if (mode === 'fog') {
+      banner.style.display = 'block';
+      banner.textContent = '🌫️ 迷霧天氣：角色升起 0.42 秒後會被白霧遮住，考驗記憶！';
+    } else if (mode === 'twin') {
+      banner.style.display = 'block';
+      banner.textContent = '👯 雙生連動：每次同時升起 2 隻角色，看準再下手！';
+    } else if (mode === 'wind') {
+      banner.style.display = 'block';
+      banner.textContent = '🌪️ 狂風吹拂：角色升起後會隨風向右飄移，預判敲擊！';
+    } else if (level >= 41) {
+      banner.style.display = 'block';
+      banner.textContent = '🎭 假動作模式：角色升起後可能瞬間變身或閃躲！';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  function buildBoard(gridSize) {
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    board.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+    board.style.gridTemplateRows = `repeat(${gridSize}, 1fr)`;
+    slots = [];
+
+    for (let i = 0; i < gridSize * gridSize; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+
+      const shadow = document.createElement('div');
+      shadow.className = 'ground-shadow';
+
+      const char = document.createElement('div');
+      char.className = 'character';
+
+      slot.appendChild(shadow);
+      slot.appendChild(char);
+      board.appendChild(slot);
+
+      const state = { el: char, active: false, type: '', hp: 1, hideTimeout: null, bombInterval: null, fogTimeout: null };
+      char.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        hitCharacter(state, e.clientX, e.clientY);
+      });
+      slots.push(state);
+    }
+  }
+
+  // 保底過關演算法：動態計算剩餘時間與分數缺口，確保 bad guy 機率與高分首領足夠過關
+  function pickCharacterType(forceBad = false) {
+    const scoreGap = Math.max(0, targetScore - score);
+    const mustForceBad = forceBad || isFever || consecutiveGoodCount >= 2 || (timeLeft <= 8 && scoreGap > 0);
+    const baseGoodChance = timeLeft <= 10 && scoreGap > 60 ? 0.14 : 0.24;
+    const isGood = mustForceBad ? false : (Math.random() < baseGoodChance);
+    const roll = Math.random();
+
+    if (isGood) {
+      consecutiveGoodCount++;
+      if (level < 20) return roll < 0.7 ? 'good1' : 'good2';
+      if (level < 30) return roll < 0.45 ? 'good1' : (roll < 0.75 ? 'good2' : 'good3');
+      if (level < 60) return roll < 0.35 ? 'good1' : (roll < 0.60 ? 'good2' : (roll < 0.82 ? 'good3' : 'good4'));
+      return roll < 0.28 ? 'good1' : (roll < 0.50 ? 'good2' : (roll < 0.70 ? 'good3' : (roll < 0.86 ? 'good4' : 'good5')));
+    } else {
+      consecutiveGoodCount = 0;
+      // 若分數缺口較大，自動拉高高分首領(+30)/鐵盔(+50)/炸彈(+80)出現權重
+      const boostHighValue = scoreGap > (timeLeft * 14);
+      let chosen = 'bad1';
+
+      if (level < 20) {
+        chosen = roll < (boostHighValue ? 0.42 : 0.62) ? 'bad1' : 'bad2';
+      } else if (level < 30) {
+        if (boostHighValue) {
+          chosen = roll < 0.25 ? 'bad1' : (roll < 0.62 ? 'bad2' : 'bad3');
+        } else {
+          chosen = roll < 0.42 ? 'bad1' : (roll < 0.74 ? 'bad2' : 'bad3');
+        }
+      } else if (level < 60) {
+        if (boostHighValue) {
+          chosen = roll < 0.20 ? 'bad1' : (roll < 0.48 ? 'bad2' : (roll < 0.76 ? 'bad3' : 'bad4'));
+        } else {
+          chosen = roll < 0.33 ? 'bad1' : (roll < 0.58 ? 'bad2' : (roll < 0.80 ? 'bad3' : 'bad4'));
+        }
+      } else {
+        if (boostHighValue) {
+          chosen = roll < 0.16 ? 'bad1' : (roll < 0.40 ? 'bad2' : (roll < 0.64 ? 'bad3' : (roll < 0.84 ? 'bad4' : 'bad5')));
+        } else {
+          chosen = roll < 0.25 ? 'bad1' : (roll < 0.47 ? 'bad2' : (roll < 0.67 ? 'bad3' : (roll < 0.84 ? 'bad4' : 'bad5')));
+        }
+      }
+
+      const ptsMap = { bad1: 10, bad2: 30, bad3: 50, bad4: 80, bad5: 60 };
+      spawnedPotentialScore += ptsMap[chosen] || 10;
+      return chosen;
+    }
+  }
+
+  function renderCharacterVisual(state, type) {
+    state.type = type;
+    state.hp = (type === 'bad3' || type === 'good3') ? 2 : 1;
+    const el = state.el;
+    el.className = `character up type-${type}`;
+
+    const fogHtml = `<div class="fog-cover">🌫️?</div>`;
+
+    if (type === 'good1') {
+      el.innerHTML = `<div class="halo"></div><div class="wings"><span>🪽</span><span>🪽</span></div><div class="char-body">😇${fogHtml}</div>`;
+    } else if (type === 'good2') {
+      el.innerHTML = `<div class="halo"></div><div class="wings"><span>✨</span><span>✨</span></div><div class="char-body">🧚${fogHtml}</div>`;
+    } else if (type === 'good3') {
+      el.innerHTML = `<div class="top-tag tag-shield">🛡️ 聖盾</div><div class="wings"><span>🪽</span><span>🪽</span></div><div class="char-body">🛡️${fogHtml}</div>`;
+    } else if (type === 'good4') {
+      el.innerHTML = `<div class="top-tag tag-bless">💖 祝福</div><div class="wings"><span>🌟</span><span>🌟</span></div><div class="char-body">👸${fogHtml}</div>`;
+    } else if (type === 'good5') {
+      el.innerHTML = `<div class="top-tag tag-time">⏰ +2秒</div><div class="wings"><span>⏳</span><span>⏳</span></div><div class="char-body">⏰${fogHtml}</div>`;
+    } else if (type === 'bad1') {
+      el.innerHTML = `<div class="char-body">🥷${fogHtml}</div>`;
+    } else if (type === 'bad2') {
+      el.innerHTML = `<div class="char-body">🕶️${fogHtml}</div>`;
+    } else if (type === 'bad3') {
+      el.innerHTML = `<div class="top-tag tag-armor">鐵盔 HP:2</div><div class="char-body">🪖${fogHtml}</div>`;
+    } else if (type === 'bad4') {
+      el.innerHTML = `<div class="top-tag tag-bomb">💣 倒數</div><div class="char-body">💣${fogHtml}</div>`;
+    } else if (type === 'bad5') {
+      el.innerHTML = `<div class="top-tag tag-time">⏳ 偷時間</div><div class="char-body">⏳${fogHtml}</div>`;
+    }
+  }
+
+  function triggerFever() {
+    if (isFever) return;
+    isFever = true;
+    document.getElementById('board').classList.add('fever-glow');
+    playTone(980, 'triangle', 0.4, 0.22);
+    updateLegendAndHUD();
+    clearTimeout(feverTimeout);
+    feverTimeout = setTimeout(() => {
+      isFever = false;
+      combo = 0;
+      document.getElementById('board').classList.remove('fever-glow');
+      updateLegendAndHUD();
+    }, 4200);
+  }
+
+  function spawnSingleSlot(slot, type) {
+    const cfg = getLevelConfig(level);
+    const mode = getSpecialMode(level);
+
+    slot.active = true;
+    renderCharacterVisual(slot, type);
+
+    if (mode === 'fog') {
+      slot.fogTimeout = setTimeout(() => {
+        if (slot.active) slot.el.classList.add('fogged');
+      }, 420);
+    }
+
+    if (mode === 'wind') {
+      requestAnimationFrame(() => {
+        if (slot.active) slot.el.classList.add('wind-drift');
+      });
+    }
+
+    let bombSec = 1.4;
+    if (type === 'bad4') {
+      const timerEl = slot.el.querySelector('.tag-bomb');
+      slot.bombInterval = setInterval(() => {
+        bombSec -= 0.2;
+        if (timerEl) timerEl.textContent = `💣 ${Math.max(0, bombSec).toFixed(1)}s`;
+        if (bombSec <= 0 && slot.active) {
+          clearInterval(slot.bombInterval);
+          combo = 0;
+          score = Math.max(0, score - 30);
+          updateLegendAndHUD();
+          playTone(110, 'sawtooth', 0.35, 0.25);
+          triggerBoardShake();
+          const rect = slot.el.getBoundingClientRect();
+          showFloatingText('💥 自爆 -30', rect.left + rect.width / 2, rect.top, '#ff7675');
+          hideCharacter(slot);
+        }
+      }, 200);
+    }
+
+    // 41關起假動作（若剩餘時間緊迫且尚未達標，避免壞人變身成好人影響過關）
+    if (level >= 41 && !isFever && mode !== 'wind' && Math.random() < 0.35) {
+      setTimeout(() => {
+        if (!slot.active || !isPlaying) return;
+        const scoreGap = Math.max(0, targetScore - score);
+        if (Math.random() < 0.5 && !(timeLeft <= 10 && scoreGap > 0)) {
+          slot.el.classList.add('feint-spin');
+          const isCurrentlyGood = slot.type.startsWith('good');
+          const newType = isCurrentlyGood ? 'bad2' : 'good2';
+          if (slot.bombInterval) clearInterval(slot.bombInterval);
+          renderCharacterVisual(slot, newType);
+          playTone(520, 'triangle', 0.15, 0.1);
+        } else {
+          slot.el.classList.add('feint-dodge');
+        }
+      }, 340);
+    }
+
+    const stay = (type === 'bad3' || type === 'good3') ? cfg.stayTime + 350 : cfg.stayTime;
+    slot.hideTimeout = setTimeout(() => {
+      if (slot.active && isPlaying) {
+        const rect = slot.el.getBoundingClientRect();
+        if (slot.type === 'good4') {
+          score += 40;
+          playTone(880, 'sine', 0.25, 0.18);
+          showFloatingText('💖 祝福 +40', rect.left + rect.width / 2, rect.top, '#fd79a8');
+        } else if (slot.type === 'good5') {
+          timeLeft += 2;
+          playTone(960, 'sine', 0.25, 0.18);
+          showFloatingText('⏰ 時間 +2秒', rect.left + rect.width / 2, rect.top, '#74b9ff');
+        } else if (slot.type === 'bad5') {
+          timeLeft = Math.max(1, timeLeft - 2);
+          playTone(160, 'sawtooth', 0.25, 0.2);
+          showFloatingText('⏳ 被偷 -2秒', rect.left + rect.width / 2, rect.top, '#ff7675');
+        }
+        updateLegendAndHUD();
+      }
+      hideCharacter(slot);
+    }, stay);
+  }
+
+  function spawnWave() {
+    if (!isPlaying) return;
+    const mode = getSpecialMode(level);
+    const idleSlots = slots.filter(s => !s.active && (!bossActive || ![6,7,8,11,12,13,16,17,18].includes(slots.indexOf(s))));
+    if (idleSlots.length === 0) return;
+
+    const scoreGap = Math.max(0, targetScore - score);
+    // 保底機制：若剩餘時間內預估潛在總分不足目標的 1.4 倍，額外多生成一隻壞人補給
+    const needsBoost = (timeLeft <= 12 && scoreGap > timeLeft * 12 && idleSlots.length >= 2);
+
+    if ((mode === 'twin' || needsBoost) && idleSlots.length >= 2) {
+      const idx1 = Math.floor(Math.random() * idleSlots.length);
+      const s1 = idleSlots.splice(idx1, 1)[0];
+      const s2 = idleSlots[Math.floor(Math.random() * idleSlots.length)];
+      spawnSingleSlot(s1, pickCharacterType(true));
+      if (needsBoost && mode !== 'twin') {
+        spawnSingleSlot(s2, pickCharacterType(true));
+      } else {
+        spawnSingleSlot(s2, isFever ? pickCharacterType(true) : (Math.random() < 0.55 ? 'good1' : pickCharacterType()));
+      }
+    } else {
+      const s1 = idleSlots[Math.floor(Math.random() * idleSlots.length)];
+      spawnSingleSlot(s1, pickCharacterType());
+    }
+  }
+
+  function hideCharacter(slot) {
+    slot.active = false;
+    if (slot.hideTimeout) clearTimeout(slot.hideTimeout);
+    if (slot.bombInterval) clearInterval(slot.bombInterval);
+    if (slot.fogTimeout) clearTimeout(slot.fogTimeout);
+    slot.el.className = 'character';
+  }
+
+  function hitCharacter(slot, x, y) {
+    if (!isPlaying || !slot.active) return;
+
+    showHammer(x, y);
+    if (navigator.vibrate) navigator.vibrate(35);
+
+    if (slot.type === 'bad3' && slot.hp > 1) {
+      slot.hp--;
+      slot.el.classList.add('cracked', 'hit-squash');
+      setTimeout(() => slot.el.classList.remove('hit-squash'), 100);
+      const tag = slot.el.querySelector('.tag-armor');
+      if (tag) { tag.textContent = '破甲 HP:1'; tag.style.background = '#d63031'; }
+      playTone(880, 'square', 0.12, 0.2);
+      showFloatingText('鏘！破甲！', x, y - 20, '#74b9ff');
+      return;
+    }
+
+    if (slot.type === 'good3' && slot.hp > 1) {
+      slot.hp--;
+      slot.el.classList.add('shield-broken', 'hit-squash');
+      setTimeout(() => slot.el.classList.remove('hit-squash'), 100);
+      const tag = slot.el.querySelector('.tag-shield');
+      if (tag) { tag.textContent = '⚠️ 盾碎！別再打'; tag.style.background = '#e17055'; }
+      playTone(620, 'sine', 0.18, 0.2);
+      showFloatingText('🛡️ 聖盾抵擋！0分', x, y - 20, '#ffeaa7');
+      return;
+    }
+
+    let delta = 0;
+    let color = '#55efc4';
+    const isGood = slot.type.startsWith('good');
+
+    if (isGood) {
+      combo = 0;
+      if (slot.type === 'good1') delta = -20;
+      else if (slot.type === 'good2') delta = -40;
+      else if (slot.type === 'good3') delta = -60;
+      else if (slot.type === 'good4') delta = -80;
+      else if (slot.type === 'good5') delta = -100;
+      color = '#ff7675';
+      playTone(150, 'sawtooth', 0.35, 0.25);
+      triggerBoardShake();
+      if (bossActive && bossHp < bossMaxHp) {
+        bossHp = Math.min(bossMaxHp, bossHp + 2);
+        updateBossUI();
+      }
+    } else {
+      combo++;
+      if (level >= 50 && combo >= 8 && !isFever) triggerFever();
+      if (slot.type === 'bad1') { delta = 10; playTone(440, 'sine', 0.12); }
+      else if (slot.type === 'bad2') { delta = 30; color = '#a29bfe'; playTone(580, 'triangle', 0.15); }
+      else if (slot.type === 'bad3') { delta = 50; color = '#74b9ff'; playTone(660, 'triangle', 0.18); }
+      else if (slot.type === 'bad4') { delta = 80; color = '#ffeaa7'; playTone(780, 'sine', 0.22); }
+      else if (slot.type === 'bad5') { delta = 60; color = '#55efc4'; playTone(720, 'triangle', 0.18); }
+    }
+
+    score = Math.max(0, score + delta);
+    updateLegendAndHUD();
+    showFloatingText(delta > 0 ? `+${delta}` : `${delta}`, x, y - 20, color);
+
+    slot.el.classList.add('hit-squash');
+    if (slot.bombInterval) clearInterval(slot.bombInterval);
+    if (slot.fogTimeout) clearTimeout(slot.fogTimeout);
+    clearTimeout(slot.hideTimeout);
+    setTimeout(() => hideCharacter(slot), 110);
+  }
+
+  function updateBossUI() {
+    const pct = Math.max(0, (bossHp / bossMaxHp) * 100);
+    document.getElementById('bossHpFill').style.width = pct + '%';
+    document.getElementById('bossHpText').textContent = `魔王 HP: ${bossHp} / ${bossMaxHp}`;
+  }
+
+  document.getElementById('bossOverlay').addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    if (!isPlaying || !bossActive) return;
+    showHammer(e.clientX, e.clientY);
+    if (navigator.vibrate) navigator.vibrate(40);
+    bossHp--;
+    score += 15;
+    playTone(320, 'square', 0.1, 0.18);
+    showFloatingText('+15', e.clientX, e.clientY - 24, '#ffeaa7');
+    updateBossUI();
+    updateLegendAndHUD();
+
+    if (bossHp <= 0) {
+      bossActive = false;
+      document.getElementById('bossOverlay').style.display = 'none';
+      score += 300;
+      playTone(880, 'triangle', 0.45, 0.25);
+      triggerBoardShake();
+      showFloatingText('👑 擊敗魔王 +300！', e.clientX, e.clientY - 40, '#55efc4');
+      updateLegendAndHUD();
+    }
+  });
+
+  function showHammer(x, y) {
+    const h = document.createElement('div');
+    h.className = 'hammer-fx';
+    h.textContent = '🔨';
+    h.style.left = x + 'px';
+    h.style.top = y + 'px';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 260);
+  }
+
+  function showFloatingText(text, x, y, color) {
+    const f = document.createElement('div');
+    f.className = 'float-score';
+    f.textContent = text;
+    f.style.color = color;
+    f.style.left = x + 'px';
+    f.style.top = y + 'px';
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 800);
+  }
+
+  function triggerBoardShake() {
+    const b = document.getElementById('board');
+    b.classList.remove('shake');
+    void b.offsetWidth;
+    b.classList.add('shake');
+  }
+
+  function startLevel() {
+    document.getElementById('pauseNotice').style.display = 'none';
+    document.getElementById('resultModal').style.display = 'none';
+    const cfg = getLevelConfig(level);
+    score = 0;
+    combo = 0;
+    spawnedPotentialScore = 0;
+    consecutiveGoodCount = 0;
+    isFever = false;
+    clearTimeout(feverTimeout);
+    document.getElementById('board').classList.remove('fever-glow');
+
+    timeLeft = cfg.duration;
+    isPlaying = true;
+
+    buildBoard(cfg.gridSize);
+
+    if (level >= 50 && level % 10 === 0) {
+      bossActive = true;
+      bossMaxHp = 15 + Math.floor((level - 50) / 10) * 5;
+      bossHp = bossMaxHp;
+      updateBossUI();
+      document.getElementById('bossOverlay').style.display = 'flex';
+    } else {
+      bossActive = false;
+      document.getElementById('bossOverlay').style.display = 'none';
+    }
+
+    updateLegendAndHUD();
+
+    clearInterval(gameTimer);
+    clearInterval(spawnTimer);
+
+    gameTimer = setInterval(() => {
+      timeLeft--;
+      updateLegendAndHUD();
+      if (timeLeft <= 0) endLevel();
+    }, 1000);
+
+    spawnWave();
+    spawnTimer = setInterval(spawnWave, cfg.spawnInterval);
+  }
+
+  function endLevel() {
+    isPlaying = false;
+    bossActive = false;
+    isFever = false;
+    clearInterval(gameTimer);
+    clearInterval(spawnTimer);
+    clearTimeout(feverTimeout);
+    document.getElementById('bossOverlay').style.display = 'none';
+    document.getElementById('board').classList.remove('fever-glow');
+    slots.forEach(hideCharacter);
+
+    const passed = score >= targetScore;
+    document.getElementById('modalTitle').textContent = passed ? '🎉 過關成功！' : '⏰ 時間到，未達標';
+    document.getElementById('modalTitle').style.color = passed ? '#55efc4' : '#ff7675';
+    document.getElementById('modalSub').textContent = passed ? `本關達成目標分數 (${targetScore} 分)` : `目標需要 ${targetScore} 分，再試一次！`;
+    document.getElementById('modalScore').textContent = `${score} 分`;
+    document.getElementById('nextLevelBtn').textContent = passed ? `繼續挑戰第 ${level + 1} 關` : `重新挑戰第 ${level} 關`;
+
+    document.getElementById('nextLevelBtn').onclick = () => {
+      if (passed) level++;
+      startLevel();
+    };
+    document.getElementById('restBtn').onclick = () => {
+      if (passed) level++;
+      document.getElementById('resultModal').style.display = 'none';
+      document.getElementById('pauseNotice').style.display = 'block';
+      const cfg = getLevelConfig(level);
+      timeLeft = cfg.duration;
+      score = 0;
+      buildBoard(cfg.gridSize);
+      updateLegendAndHUD();
+    };
+
+    document.getElementById('resultModal').style.display = 'flex';
+  }
+
+  function jumpLevel(targetLvl) {
+    isPlaying = false;
+    clearInterval(gameTimer);
+    clearInterval(spawnTimer);
+    level = targetLvl;
+    startLevel();
+  }
+
+  document.getElementById('startBtn').onclick = startLevel;
+
+  const initCfg = getLevelConfig(1);
+  buildBoard(initCfg.gridSize);
+  updateLegendAndHUD();
+</script>
+</body>
+</html>
