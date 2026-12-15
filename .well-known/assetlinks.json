@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.bruce16899.twa.adult",
+        "sha256_cert_fingerprints": ["7B:C1:52:75:87:F1:E2:E4:0D:26:0D:17:E6:53:03:07:E0:A6:85:9B:3A:2A:79:F5:55:B5:51:A3:F8:B8:18:C3"]
+      }
+    }]
