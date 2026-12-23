@@ -1,0 +1,3315 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D 聖誕小精靈堆禮物大作戰 v43</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #102038;
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #hud {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      max-width: calc(100vw - 20px);
+      background: rgba(15, 28, 48, 0.78);
+      border: 1.5px solid #ffd56b;
+      border-radius: 12px;
+      padding: 6px 11px;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      z-index: 10;
+    }
+    #hud .title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffd56b;
+      margin-bottom: 2px;
+      letter-spacing: 0.3px;
+    }
+    #hud .status {
+      font-size: 14px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    #hud .substatus {
+      font-size: 11px;
+      font-weight: 700;
+      color: #86efac;
+      margin-top: 2px;
+    }
+    #hud .hint {
+      font-size: 10px;
+      color: #cde2ff;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    @media (min-width: 768px) {
+      #hud {
+        top: 14px;
+        left: 14px;
+        padding: 10px 16px;
+        border-radius: 16px;
+      }
+      #hud .title { font-size: 15px; }
+      #hud .status { font-size: 17px; }
+      #hud .substatus { font-size: 13px; }
+      #hud .hint { font-size: 12px; }
+    }
+    #joystickZone {
+      position: fixed;
+      left: 20px;
+      bottom: 22px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      z-index: 20;
+    }
+    #joystickKnob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 46px;
+      height: 46px;
+      margin-left: -23px;
+      margin-top: -23px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #7cc4ff, #2575fc);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+    }
+  </style>
+
+<style id="hudDesktopFix">
+  @media (min-width: 768px) {
+    #hud {
+      right: auto !important;
+      width: auto !important;
+      max-width: 390px !important;
+      padding: 8px 14px !important;
+    }
+  }
+</style>
+
+<style id="hudBottomFixV16">
+  #hud {
+    top: auto !important;
+    bottom: 16px !important;
+    left: 140px !important;
+    right: 12px !important;
+    max-width: none !important;
+    padding: 6px 10px !important;
+    border-radius: 12px !important;
+  }
+  #hud .title { font-size: 11px !important; }
+  #hud .status { font-size: 13px !important; }
+  #hud .substatus { font-size: 10px !important; }
+  #hud .hint { font-size: 9.5px !important; line-height: 1.25 !important; }
+  @media (min-width: 768px) {
+    #hud {
+      right: auto !important;
+      width: auto !important;
+      max-width: 390px !important;
+      padding: 8px 14px !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="hud">
+    <div class="title">🎄 3D 聖誕小精靈堆禮物大作戰 v43</div>
+    <div class="status" id="giftCounter">已堆好：21 / 21 個禮物</div>
+    <div class="substatus" id="elfStatus">🎅 小精靈狀態：巡邏守護中</div>
+    <div class="hint">左下搖桿 / WASD 移動撞散禮物｜單指滑動轉視角｜雙指縮放</div>
+  </div>
+
+  <div id="joystickZone">
+    <div id="joystickKnob"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const giftCounterEl = document.getElementById('giftCounter');
+    const elfStatusEl = document.getElementById('elfStatus');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x132644);
+    scene.fog = new THREE.FogExp2(0x132644, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 400);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3b4d6b, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff4d8, 1.05);
+    dirLight.position.set(28, 46, 26);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 130;
+    const d = 48;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    const treeGlow = new THREE.PointLight(0xffb74d, 1.35, 34);
+    treeGlow.position.set(0, 7, -4);
+    scene.add(treeGlow);
+
+    // 1. 農村雪地與紅色聖誕地毯廣場
+    const groundGeo = new THREE.CircleGeometry(95, 64);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0xf2f7ff, roughness: 0.92 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const carpetGeo = new THREE.CylinderGeometry(22.5, 22.5, 0.14, 64);
+    const carpetMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.8 });
+    const carpet = new THREE.Mesh(carpetGeo, carpetMat);
+    carpet.position.set(0, 0.07, 1.5);
+    carpet.receiveShadow = true;
+    scene.add(carpet);
+
+    const carpetBorderGeo = new THREE.CylinderGeometry(23.1, 23.1, 0.1, 64);
+    const carpetBorderMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.5, metalness: 0.3 });
+    const carpetBorder = new THREE.Mesh(carpetBorderGeo, carpetBorderMat);
+    carpetBorder.position.set(0, 0.05, 1.5);
+    carpetBorder.receiveShadow = true;
+    scene.add(carpetBorder);
+
+    // 積雪斜屋頂木屋
+    function createSnowCabin(x, z, rotY) {
+      const cabin = new THREE.Group();
+      cabin.position.set(x, 0, z);
+      cabin.rotation.y = rotY;
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 4.4, 6.0),
+        new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.85 })
+      );
+      body.position.y = 2.2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      cabin.add(body);
+
+      const roofGeo = new THREE.ConeGeometry(5.6, 3.4, 4);
+      const roof = new THREE.Mesh(
+        roofGeo,
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
+      );
+      roof.position.y = 6.0;
+      roof.rotation.y = Math.PI / 4;
+      roof.scale.set(1.12, 1, 0.96);
+      roof.castShadow = true;
+      cabin.add(roof);
+
+      const chimney = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 2.2, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.8 })
+      );
+      chimney.position.set(1.8, 6.5, -1.0);
+      chimney.castShadow = true;
+      cabin.add(chimney);
+
+      const winMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.9
+      });
+      [-1.7, 1.7].forEach(wx => {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 0.2), winMat);
+        win.position.set(wx, 2.4, 3.02);
+        cabin.add(win);
+      });
+
+      const door = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 2.4, 0.25),
+        new THREE.MeshStandardMaterial({ color: 0x451a03 })
+      );
+      door.position.set(0, 1.2, 3.02);
+      cabin.add(door);
+
+      scene.add(cabin);
+    }
+
+    createSnowCabin(-27, -20, 0.55);
+    createSnowCabin(28, -19, -0.55);
+    createSnowCabin(-31, 14, 1.25);
+    createSnowCabin(31, 15, -1.25);
+
+    // 2. 濃密多層松枝聖誕樹
+    const treeGroup = new THREE.Group();
+    treeGroup.position.set(0, 0, -5.5);
+    scene.add(treeGroup);
+
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 1.5, 3.6, 16),
+      new THREE.MeshStandardMaterial({ color: 0x5c3419, roughness: 0.9 })
+    );
+    trunk.position.y = 1.8;
+    trunk.castShadow = true;
+    treeGroup.add(trunk);
+
+    const layers = [
+      { y: 4.5, r: 5.4, h: 4.6 },
+      { y: 7.2, r: 4.5, h: 4.2 },
+      { y: 9.7, r: 3.6, h: 3.8 },
+      { y: 12.0, r: 2.7, h: 3.4 },
+      { y: 14.0, r: 1.8, h: 2.8 }
+    ];
+
+    const pineMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.78 });
+    const redBallMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.45, roughness: 0.25 });
+    const goldBallMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.65, roughness: 0.2 });
+    const warmBulbMat = new THREE.MeshStandardMaterial({
+      color: 0xfffbeb,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 1.3
+    });
+
+    layers.forEach((layer, idx) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(layer.r, layer.h, 20), pineMat);
+      cone.position.y = layer.y;
+      cone.castShadow = true;
+      cone.receiveShadow = true;
+      treeGroup.add(cone);
+
+      const count = 12 - idx * 2;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + idx * 0.4;
+        const br = layer.r * 0.88;
+        const by = layer.y - layer.h * 0.34;
+        const bx = Math.cos(angle) * br;
+        const bz = Math.sin(angle) * br;
+
+        const mat = (i % 3 === 0) ? warmBulbMat : (i % 2 === 0 ? redBallMat : goldBallMat);
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(i % 3 === 0 ? 0.22 : 0.3, 12, 12), mat);
+        orb.position.set(bx, by, bz);
+        treeGroup.add(orb);
+      }
+    });
+
+    // 樹頂紅色五角星
+    function createStarMesh() {
+      const shape = new THREE.Shape();
+      const spikes = 5;
+      const outerR = 1.25;
+      const innerR = 0.55;
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const a = (i / (spikes * 2)) * Math.PI * 2 + Math.PI / 2;
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
+        if (i === 0) shape.moveTo(x, y);
+        else shape.lineTo(x, y);
+      }
+      shape.closePath();
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.32, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08 });
+      geo.center();
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xdc2626,
+        emissive: 0x991b1b,
+        emissiveIntensity: 0.6,
+        metalness: 0.3,
+        roughness: 0.3
+      });
+      return new THREE.Mesh(geo, mat);
+    }
+    const topStar = createStarMesh();
+    topStar.position.set(0, 16.3, 0);
+    treeGroup.add(topStar);
+
+    // 樹旁會點頭的雪人
+    const snowman = new THREE.Group();
+    snowman.position.set(-7.6, 0, -2.5);
+    snowman.rotation.y = 0.45;
+    scene.add(snowman);
+
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+    const sBottom = new THREE.Mesh(new THREE.SphereGeometry(1.35, 20, 20), snowMat);
+    sBottom.position.y = 1.25;
+    sBottom.castShadow = true;
+    snowman.add(sBottom);
+
+    const sMid = new THREE.Mesh(new THREE.SphereGeometry(0.98, 20, 20), snowMat);
+    sMid.position.y = 3.0;
+    sMid.castShadow = true;
+    snowman.add(sMid);
+
+    const scarf = new THREE.Mesh(
+      new THREE.TorusGeometry(0.85, 0.2, 10, 24),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+    );
+    scarf.rotation.x = Math.PI / 2;
+    scarf.position.y = 3.72;
+    snowman.add(scarf);
+
+    const snowHead = new THREE.Group();
+    snowHead.position.y = 4.35;
+    snowman.add(snowHead);
+
+    const sHeadMesh = new THREE.Mesh(new THREE.SphereGeometry(0.74, 20, 20), snowMat);
+    sHeadMesh.castShadow = true;
+    snowHead.add(sHeadMesh);
+
+    const carrot = new THREE.Mesh(
+      new THREE.ConeGeometry(0.14, 0.7, 12),
+      new THREE.MeshStandardMaterial({ color: 0xf97316 })
+    );
+    carrot.rotation.x = Math.PI / 2;
+    carrot.position.set(0, 0, 0.85);
+    snowHead.add(carrot);
+
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+    [-0.25, 0.25].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), eyeMat);
+      eye.position.set(ex, 0.2, 0.66);
+      snowHead.add(eye);
+    });
+
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.12, 20), eyeMat);
+    hatBrim.position.y = 0.65;
+    snowHead.add(hatBrim);
+    const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.58, 0.85, 20), eyeMat);
+    hatTop.position.y = 1.08;
+    snowHead.add(hatTop);
+
+    // 樹旁紅鼻子小鹿
+    const deer = new THREE.Group();
+    deer.position.set(7.8, 0, -2.5);
+    deer.rotation.y = -0.5;
+    scene.add(deer);
+
+    const deerMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 });
+    const deerBody = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.15, 2.2), deerMat);
+    deerBody.position.y = 1.65;
+    deerBody.castShadow = true;
+    deer.add(deerBody);
+
+    [[-0.4, 0.7], [0.4, 0.7], [-0.4, -0.7], [0.4, -0.7]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 1.2, 10), deerMat);
+      leg.position.set(lx, 0.6, lz);
+      leg.castShadow = true;
+      deer.add(leg);
+    });
+
+    const deerNeck = new THREE.Group();
+    deerNeck.position.set(0, 2.2, 0.85);
+    deer.add(deerNeck);
+
+    const deerHead = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 1.1), deerMat);
+    deerHead.position.set(0, 0.75, 0.2);
+    deerHead.castShadow = true;
+    deerNeck.add(deerHead);
+
+    const redNose = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.8 })
+    );
+    redNose.position.set(0, 0.7, 0.82);
+    deerNeck.add(redNose);
+
+    const antlerMat = new THREE.MeshStandardMaterial({ color: 0xfde68a });
+    [-0.28, 0.28].forEach(ax => {
+      const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.85, 8), antlerMat);
+      antler.position.set(ax, 1.45, 0.05);
+      antler.rotation.z = ax > 0 ? -0.25 : 0.25;
+      deerNeck.add(antler);
+    });
+
+    // 天空聖誕老公公與馴鹿雪橇繞樹飛行
+    const sleighOrbit = new THREE.Group();
+    sleighOrbit.position.set(0, 17.5, -5.5);
+    scene.add(sleighOrbit);
+
+    const sleighGroup = new THREE.Group();
+    sleighGroup.position.set(17, 0, 0);
+    sleighOrbit.add(sleighGroup);
+
+    const sleighBody = new THREE.Mesh(
+      new THREE.BoxGeometry(1.8, 1.0, 2.8),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.3, roughness: 0.4 })
+    );
+    sleighBody.position.y = 0.6;
+    sleighGroup.add(sleighBody);
+
+    const santaCoat = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.55, 1.0, 12),
+      new THREE.MeshStandardMaterial({ color: 0xef4444 })
+    );
+    santaCoat.position.set(0, 1.35, -0.2);
+    sleighGroup.add(santaCoat);
+
+    const santaHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.36, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xfed7aa })
+    );
+    santaHead.position.set(0, 2.0, -0.2);
+    sleighGroup.add(santaHead);
+
+    // 聖誕老公公白鬍子、紅帽與金色雪橇滑橇
+    const whiteMatSleigh = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+    const goldMatSleigh = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.65, roughness: 0.3 });
+    const beardSleigh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), whiteMatSleigh);
+    beardSleigh.position.set(0, 1.85, 0.05);
+    const hatSleigh = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.85, 12), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+    hatSleigh.position.set(0, 2.48, -0.25);
+    hatSleigh.rotation.x = -0.22;
+    sleighGroup.add(beardSleigh, hatSleigh);
+    [-0.78, 0.78].forEach(rx => {
+      const runner = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 3.4), goldMatSleigh);
+      runner.position.set(rx, 0.06, 0.1);
+      sleighGroup.add(runner);
+    });
+
+    // 兩隻有四肢、脖子、頭、鹿角與紅鼻子的立體飛天馴鹿
+    const antlerMatSleigh = new THREE.MeshStandardMaterial({ color: 0xfde68a });
+    const redNoseSleigh = new THREE.MeshStandardMaterial({ color: 0xff2a2a, emissive: 0xdc2626, emissiveIntensity: 0.9 });
+    for (let i = 0; i < 2; i++) {
+      const flyDeer = new THREE.Group();
+      flyDeer.position.set(i === 0 ? -0.35 : 0.35, 0.55, 2.7 + i * 2.2);
+
+      const dBody = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.65, 1.35), deerMat);
+      flyDeer.add(dBody);
+
+      [[-0.22, 0.42], [0.22, 0.42], [-0.22, -0.42], [0.22, -0.42]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.58, 0.16), deerMat);
+        leg.position.set(lx, -0.52, lz);
+        leg.rotation.x = lz > 0 ? -0.45 : 0.45;
+        flyDeer.add(leg);
+      });
+
+      const dNeck = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.58, 0.38), deerMat);
+      dNeck.position.set(0, 0.46, 0.48);
+      dNeck.rotation.x = 0.25;
+      flyDeer.add(dNeck);
+
+      const dHead = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.5, 0.72), deerMat);
+      dHead.position.set(0, 0.82, 0.68);
+      flyDeer.add(dHead);
+
+      [-0.18, 0.18].forEach(ax => {
+        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.62, 6), antlerMatSleigh);
+        ant.position.set(ax, 1.32, 0.56);
+        ant.rotation.z = ax > 0 ? -0.28 : 0.28;
+        flyDeer.add(ant);
+      });
+
+      if (i === 1) {
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), redNoseSleigh);
+        nose.position.set(0, 0.8, 1.08);
+        flyDeer.add(nose);
+      }
+
+      // 金色韁繩連回雪橇
+      const rein = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 2.2), goldMatSleigh);
+      rein.position.set(0, 0.35, -1.1);
+      flyDeer.add(rein);
+
+      sleighGroup.add(flyDeer);
+    }
+
+    // 3. 21 個立體蝴蝶結禮盒六層大金字塔 (6 + 5 + 4 + 3 + 2 + 1 = 21)
+    const giftColors = [
+      { box: 0xef4444, ribbon: 0xfacc15 },
+      { box: 0x2563eb, ribbon: 0xf8fafc },
+      { box: 0x16a34a, ribbon: 0xef4444 },
+      { box: 0x9333ea, ribbon: 0xfde047 },
+      { box: 0xf59e0b, ribbon: 0xdc2626 }
+    ];
+
+    function createGiftMesh(colorPair, size) {
+      const g = new THREE.Group();
+      const boxMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(size, size, size),
+        new THREE.MeshStandardMaterial({ color: colorPair.box, roughness: 0.45 })
+      );
+      boxMesh.castShadow = true;
+      boxMesh.receiveShadow = true;
+      g.add(boxMesh);
+
+      const ribMat = new THREE.MeshStandardMaterial({ color: colorPair.ribbon, roughness: 0.35, metalness: 0.25 });
+      const rib1 = new THREE.Mesh(new THREE.BoxGeometry(size * 1.04, size * 1.02, size * 0.22), ribMat);
+      const rib2 = new THREE.Mesh(new THREE.BoxGeometry(size * 0.22, size * 1.02, size * 1.04), ribMat);
+      g.add(rib1, rib2);
+
+      const bowL = new THREE.Mesh(new THREE.TorusGeometry(size * 0.16, size * 0.055, 8, 16), ribMat);
+      bowL.position.set(-size * 0.14, size * 0.54, 0);
+      bowL.rotation.y = 0.4;
+      const bowR = new THREE.Mesh(new THREE.TorusGeometry(size * 0.16, size * 0.055, 8, 16), ribMat);
+      bowR.position.set(size * 0.14, size * 0.54, 0);
+      bowR.rotation.y = -0.4;
+      g.add(bowL, bowR);
+
+      return g;
+    }
+
+    const gifts = [];
+    const TOTAL_GIFTS = 21;
+    const giftSize = 1.12;
+    const spacing = 1.22;
+    const baseZ = 2.6;
+    const rowCounts = [6, 5, 4, 3, 2, 1];
+    let giftIdx = 0;
+
+    rowCounts.forEach((count, layerIndex) => {
+      const actualY = giftSize * 0.5 + layerIndex * giftSize;
+      const tierLevel = layerIndex;
+
+      for (let i = 0; i < count; i++) {
+        const x = (i - (count - 1) / 2) * spacing;
+        const z = baseZ;
+        const colorPair = giftColors[giftIdx % giftColors.length];
+        const mesh = createGiftMesh(colorPair, giftSize);
+        mesh.position.set(x, actualY, z);
+        scene.add(mesh);
+
+        gifts.push({
+          id: giftIdx,
+          tier: tierLevel,
+          mesh,
+          homePos: new THREE.Vector3(x, actualY, z),
+          pos: new THREE.Vector3(x, actualY, z),
+          vel: new THREE.Vector3(0, 0, 0),
+          angVel: new THREE.Vector3(0, 0, 0),
+          scattered: false,
+          claimedBy: null,
+          carriedBy: null
+        });
+        giftIdx++;
+      }
+    });
+
+    // 4. 依照 v43 精美造型繪製兩隻直立奔跑的聖誕小精靈
+    function createArticulatedElf(tunicColor, hatColor, startX, startZ) {
+      const group = new THREE.Group();
+      group.position.set(startX, 0, startZ);
+      group.scale.setScalar(0.68);
+      scene.add(group);
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: '#f5cba7', roughness: 0.65 });
+      const tunicMat = new THREE.MeshStandardMaterial({ color: tunicColor, roughness: 0.65 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.72 });
+      const hatMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.65 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 });
+      const beltMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', roughness: 0.4 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.6 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.35, 0.75), tunicMat);
+      torso.position.y = 1.95;
+      torso.castShadow = true;
+      group.add(torso);
+
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.24, 0.82), beltMat);
+      belt.position.y = 1.55;
+      group.add(belt);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.64, 20, 18), skinMat);
+      head.position.y = 3.22;
+      head.castShadow = true;
+      group.add(head);
+
+      const cheekMat = new THREE.MeshBasicMaterial({ color: '#fb7185' });
+      const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), cheekMat);
+      cheekL.position.set(-0.36, 3.12, 0.5);
+      const cheekR = cheekL.clone();
+      cheekR.position.x = 0.36;
+      group.add(cheekL, cheekR);
+
+      const earGeo = new THREE.ConeGeometry(0.16, 0.42, 8);
+      const earL = new THREE.Mesh(earGeo, skinMat);
+      earL.position.set(-0.68, 3.22, 0);
+      earL.rotation.z = 1.1;
+      const earR = new THREE.Mesh(earGeo, skinMat);
+      earR.position.set(0.68, 3.22, 0);
+      earR.rotation.z = -1.1;
+      group.add(earL, earR);
+
+      const elfEyeMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), elfEyeMat);
+      eyeL.position.set(-0.22, 3.28, 0.56);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.22;
+      group.add(eyeL, eyeR);
+
+      const hatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.14, 10, 20), whiteMat);
+      hatTrim.position.y = 3.65;
+      hatTrim.rotation.x = Math.PI / 2;
+      group.add(hatTrim);
+
+      const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.55, 18), hatMat);
+      hatCone.position.set(0, 4.42, -0.08);
+      hatCone.rotation.x = -0.18;
+      hatCone.castShadow = true;
+      group.add(hatCone);
+
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), whiteMat);
+      pom.position.set(0, 5.18, -0.24);
+      group.add(pom);
+
+      function makeLimb(w, h, d, mat, x, y, addShoe) {
+        const pivot = new THREE.Group();
+        pivot.position.set(x, y, 0);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.y = -h / 2;
+        mesh.castShadow = true;
+        pivot.add(mesh);
+        if (addShoe) {
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.28, d + 0.28), shoeMat);
+          shoe.position.set(0, -h + 0.14, 0.1);
+          pivot.add(shoe);
+        }
+        group.add(pivot);
+        return pivot;
+      }
+
+      const leftLeg = makeLimb(0.42, 1.25, 0.44, pantsMat, -0.32, 1.28, true);
+      const rightLeg = makeLimb(0.42, 1.25, 0.44, pantsMat, 0.32, 1.28, true);
+      const leftArm = makeLimb(0.36, 1.15, 0.36, tunicMat, -0.78, 2.52, false);
+      const rightArm = makeLimb(0.36, 1.15, 0.36, tunicMat, 0.78, 2.52, false);
+
+      return {
+        root: group,
+        leftLeg,
+        rightLeg,
+        leftArm,
+        rightArm,
+        homePos: new THREE.Vector3(startX, 0, startZ),
+        state: 'idle',
+        targetGift: null,
+        runPhase: Math.random() * Math.PI * 2,
+        waitTimer: 0
+      };
+    }
+
+    const elves = [
+      createArticulatedElf('#16a34a', '#dc2626', -5.8, 2.4),
+      createArticulatedElf('#dc2626', '#16a34a', 5.8, 2.4)
+    ];
+
+    // 5. 依照 v43 精美造型繪製藍色外套＋黃圍巾＋紅毛帽小遊客
+    const player = new THREE.Group();
+    player.position.set(0, 0, 10.5);
+    player.scale.setScalar(0.7);
+    scene.add(player);
+
+    const playerLimbs = (function buildPlayerKid() {
+      const skinMat = new THREE.MeshStandardMaterial({ color: '#f5cba7', roughness: 0.65 });
+      const coatMat = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.65 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.72 });
+      const scarfMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', roughness: 0.6 });
+      const hatMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.6 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.38, 0.76), coatMat);
+      torso.position.y = 1.98;
+      torso.castShadow = true;
+      player.add(torso);
+
+      const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.14, 8, 18), scarfMat);
+      scarfRing.position.y = 2.66;
+      scarfRing.rotation.x = Math.PI / 2;
+      player.add(scarfRing);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.64, 18, 16), skinMat);
+      head.position.y = 3.24;
+      head.castShadow = true;
+      player.add(head);
+
+      const pCheekMat = new THREE.MeshBasicMaterial({ color: '#fb7185' });
+      const pCheekL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), pCheekMat);
+      pCheekL.position.set(-0.35, 3.14, 0.5);
+      const pCheekR = pCheekL.clone();
+      pCheekR.position.x = 0.35;
+      player.add(pCheekL, pCheekR);
+
+      const kidEyeMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), kidEyeMat);
+      eyeL.position.set(-0.22, 3.3, 0.56);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.22;
+      player.add(eyeL, eyeR);
+
+      const beanie = new THREE.Mesh(new THREE.SphereGeometry(0.66, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hatMat);
+      beanie.position.y = 3.3;
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), whiteMat);
+      pom.position.y = 4.02;
+      player.add(beanie, pom);
+
+      function makeKidLimb(w, h, d, mat, x, y) {
+        const p = new THREE.Group();
+        p.position.set(x, y, 0);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.y = -h / 2;
+        m.castShadow = true;
+        p.add(m);
+        player.add(p);
+        return p;
+      }
+
+      return {
+        legL: makeKidLimb(0.42, 1.25, 0.44, pantsMat, -0.32, 1.3),
+        legR: makeKidLimb(0.42, 1.25, 0.44, pantsMat, 0.32, 1.3),
+        armL: makeKidLimb(0.36, 1.15, 0.36, coatMat, -0.78, 2.54),
+        armR: makeKidLimb(0.36, 1.15, 0.36, coatMat, 0.78, 2.54)
+      };
+    })();
+
+    // 6. 虛擬搖桿與鍵盤輸入
+    const joyZone = document.getElementById('joystickZone');
+    const joyKnob = document.getElementById('joystickKnob');
+    let joyActive = false;
+    let joyId = null;
+    const joyVec = { x: 0, y: 0 };
+    const maxJoyR = 35;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxJoyR) {
+        dx = (dx / dist) * maxJoyR;
+        dy = (dy / dist) * maxJoyR;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec.x = dx / maxJoyR;
+      joyVec.y = dy / maxJoyR;
+    }
+
+    function resetJoystick() {
+      joyActive = false;
+      joyId = null;
+      joyVec.x = 0;
+      joyVec.y = 0;
+      joyKnob.style.transform = `translate(0px, 0px)`;
+    }
+
+    joyZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyActive = true;
+      joyId = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointermove', (e) => {
+      if (!joyActive || e.pointerId !== joyId) return;
+      e.stopPropagation();
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointerup', (e) => {
+      if (e.pointerId === joyId) resetJoystick();
+    });
+    joyZone.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === joyId) resetJoystick();
+    });
+
+    const keys = {};
+    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    // 7. 單指旋轉視角與雙指縮放
+    let camYaw = 0;
+    let camPitch = 0.48;
+    let camDist = 19.5;
+    const activePointers = new Map();
+    let lastPinchDist = null;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      const prev = activePointers.get(e.pointerId);
+      const curr = { x: e.clientX, y: e.clientY };
+      activePointers.set(e.pointerId, curr);
+
+      if (activePointers.size === 1) {
+        const dx = curr.x - prev.x;
+        const dy = curr.y - prev.y;
+        camYaw -= dx * 0.007;
+        camPitch = Math.max(0.22, Math.min(1.15, camPitch + dy * 0.006));
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist !== null) {
+          const delta = lastPinchDist - dist;
+          camDist = Math.max(9, Math.min(36, camDist + delta * 0.05));
+        }
+        lastPinchDist = dist;
+      }
+    });
+
+    function removePointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = null;
+    }
+    canvas.addEventListener('pointerup', removePointer);
+    canvas.addEventListener('pointercancel', removePointer);
+    canvas.addEventListener('wheel', (e) => {
+      camDist = Math.max(9, Math.min(36, camDist + e.deltaY * 0.015));
+    }, { passive: true });
+
+    // 雪花粒子
+    const snowCount = 320;
+    const snowGeo = new THREE.BufferGeometry();
+    const snowPos = new Float32Array(snowCount * 3);
+    for (let i = 0; i < snowCount; i++) {
+      snowPos[i * 3] = (Math.random() - 0.5) * 90;
+      snowPos[i * 3 + 1] = Math.random() * 35;
+      snowPos[i * 3 + 2] = (Math.random() - 0.5) * 90;
+    }
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+    const snowPoints = new THREE.Points(
+      snowGeo,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.32, transparent: true, opacity: 0.85 })
+    );
+    scene.add(snowPoints);
+
+    // 協助檢查該禮盒下方的支撐是否都已疊好
+    function isGiftReadyToPlace(gift) {
+      if (gift.tier === 0) return true;
+      for (let i = 0; i < gifts.length; i++) {
+        const other = gifts[i];
+        if (other.id === gift.id) continue;
+        if (other.tier === gift.tier - 1) {
+          const distXZ = Math.hypot(gift.homePos.x - other.homePos.x, gift.homePos.z - other.homePos.z);
+          if (distXZ < giftSize * 1.15 && other.scattered) {
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    function getLowestReadyTier() {
+      let minTier = Infinity;
+      for (let i = 0; i < gifts.length; i++) {
+        const g = gifts[i];
+        if (g.scattered && isGiftReadyToPlace(g)) {
+          if (g.tier < minTier) minTier = g.tier;
+        }
+      }
+      return minTier;
+    }
+
+    function findNextGiftForElf(elf) {
+      const lowestReadyTier = getLowestReadyTier();
+      let best = null;
+      let bestScore = Infinity;
+      for (let i = 0; i < gifts.length; i++) {
+        const g = gifts[i];
+        if (!g.scattered || g.carriedBy !== null) continue;
+        if (g.claimedBy !== null && g.claimedBy !== elf) continue;
+
+        const ready = isGiftReadyToPlace(g);
+        if (lowestReadyTier !== Infinity && !ready) continue;
+
+        const dist = Math.hypot(g.pos.x - elf.root.position.x, g.pos.z - elf.root.position.z);
+        const score = (ready ? 0 : 1000) + g.tier * 40 + dist;
+        if (score < bestScore) {
+          bestScore = score;
+          best = g;
+        }
+      }
+      return best;
+    }
+
+    function moveTowards(objPos, targetX, targetZ, speed, dt) {
+      const dx = targetX - objPos.x;
+      const dz = targetZ - objPos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist <= speed * dt) {
+        objPos.x = targetX;
+        objPos.z = targetZ;
+        return { arrived: true, angle: Math.atan2(dx, dz), moved: dist };
+      }
+      objPos.x += (dx / dist) * speed * dt;
+      objPos.z += (dz / dist) * speed * dt;
+      return { arrived: false, angle: Math.atan2(dx, dz), moved: speed * dt };
+    }
+
+    function animateElfBody(elf, isMoving, isCarrying, dt, t) {
+      if (isMoving) {
+        elf.runPhase += dt * (isCarrying ? 26 : 30);
+        const swing = Math.sin(elf.runPhase) * (isCarrying ? 0.85 : 0.95);
+        elf.leftLeg.rotation.x = swing;
+        elf.rightLeg.rotation.x = -swing;
+        elf.root.position.y = Math.abs(Math.sin(elf.runPhase)) * 0.22;
+        elf.root.rotation.x = 0;
+        elf.root.rotation.z = Math.sin(elf.runPhase) * 0.14;
+
+        if (isCarrying) {
+          elf.leftArm.rotation.x = -2.2;
+          elf.rightArm.rotation.x = -2.2;
+        } else {
+          elf.leftArm.rotation.x = -swing * 1.05;
+          elf.rightArm.rotation.x = swing * 1.05;
+        }
+      } else {
+        elf.leftLeg.rotation.x *= 0.8;
+        elf.rightLeg.rotation.x *= 0.8;
+        elf.root.rotation.x = 0;
+        elf.root.rotation.z = 0;
+        elf.root.position.y = Math.abs(Math.sin(t * 4.5 + elf.runPhase)) * 0.1;
+        if (isCarrying) {
+          elf.leftArm.rotation.x = -2.2;
+          elf.rightArm.rotation.x = -2.2;
+        } else {
+          elf.leftArm.rotation.x = -0.4 + Math.sin(t * 7 + elf.runPhase) * 0.35;
+          elf.rightArm.rotation.x = -0.4 - Math.sin(t * 7 + elf.runPhase) * 0.35;
+        }
+      }
+    }
+
+    // 主迴圈與簡易物理碰撞
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      topStar.rotation.y = t * 1.4;
+      snowHead.rotation.x = Math.sin(t * 2.6) * 0.14;
+      deerNeck.rotation.x = Math.sin(t * 2.2 + 1) * 0.15;
+      sleighOrbit.rotation.y = t * 0.42;
+      sleighGroup.position.y = Math.sin(t * 2.5) * 0.7;
+
+      const sArr = snowGeo.attributes.position.array;
+      for (let i = 0; i < snowCount; i++) {
+        sArr[i * 3 + 1] -= 2.4 * dt;
+        if (sArr[i * 3 + 1] < 0) sArr[i * 3 + 1] = 35;
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+
+      let inX = joyVec.x;
+      let inY = joyVec.y;
+      if (keys['KeyA'] || keys['ArrowLeft']) inX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) inX += 1;
+      if (keys['KeyW'] || keys['ArrowUp']) inY -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) inY += 1;
+
+      const len = Math.hypot(inX, inY);
+      if (len > 0.05) {
+        inX /= Math.max(1, len);
+        inY /= Math.max(1, len);
+
+        const forward = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+        const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+        const moveDir = new THREE.Vector3()
+          .addScaledVector(right, inX)
+          .addScaledVector(forward, -inY)
+          .normalize();
+
+        const speed = 8.8;
+        player.position.addScaledVector(moveDir, speed * dt);
+        const pDx = player.position.x;
+        const pDz = player.position.z - 1.5;
+        const pDist = Math.hypot(pDx, pDz);
+        const maxPlayerR = 21.5;
+        if (pDist > maxPlayerR) {
+          player.position.x = (pDx / pDist) * maxPlayerR;
+          player.position.z = 1.5 + (pDz / pDist) * maxPlayerR;
+        }
+
+        const targetAngle = Math.atan2(moveDir.x, moveDir.z);
+        player.rotation.y = targetAngle;
+
+        const swing = Math.sin(t * 15) * 0.7;
+        playerLimbs.legL.rotation.x = swing;
+        playerLimbs.legR.rotation.x = -swing;
+        playerLimbs.armL.rotation.x = -swing * 0.85;
+        playerLimbs.armR.rotation.x = swing * 0.85;
+        player.position.y = Math.abs(Math.sin(t * 15)) * 0.16;
+      } else {
+        playerLimbs.legL.rotation.x *= 0.8;
+        playerLimbs.legR.rotation.x *= 0.8;
+        playerLimbs.armL.rotation.x *= 0.8;
+        playerLimbs.armR.rotation.x *= 0.8;
+        player.position.y *= 0.8;
+      }
+
+      const halfSize = giftSize * 0.5;
+      let stackedCount = 0;
+
+      for (let i = 0; i < gifts.length; i++) {
+        const g = gifts[i];
+        const dx = g.pos.x - player.position.x;
+        const dz = g.pos.z - player.position.z;
+        const distXZ = Math.hypot(dx, dz);
+
+        if (distXZ < 1.28 && g.pos.y < 3.2) {
+          if (g.carriedBy) {
+            const carrier = g.carriedBy;
+            carrier.state = 'idle';
+            carrier.targetGift = null;
+            carrier.waitTimer = 0;
+            g.carriedBy = null;
+            g.claimedBy = null;
+          }
+          const pushDir = distXZ > 0.01
+            ? new THREE.Vector3(dx / distXZ, 0, dz / distXZ)
+            : new THREE.Vector3((Math.random() - 0.5), 0, 1).normalize();
+          g.vel.x += pushDir.x * 11.5 * dt * 10;
+          g.vel.z += pushDir.z * 11.5 * dt * 10;
+          g.vel.y = Math.max(g.vel.y, 3.2 + Math.random() * 2.2);
+          g.angVel.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
+          g.scattered = true;
+        }
+      }
+
+      for (let i = 0; i < gifts.length; i++) {
+        const a = gifts[i];
+        if (a.carriedBy) continue;
+
+        for (let j = i + 1; j < gifts.length; j++) {
+          const b = gifts[j];
+          if (b.carriedBy) continue;
+          const diff = new THREE.Vector3().subVectors(b.pos, a.pos);
+          const dist = diff.length();
+          if (dist < giftSize * 0.96 && dist > 0.001) {
+            diff.normalize();
+            const overlap = (giftSize * 0.96 - dist) * 0.5;
+            a.pos.addScaledVector(diff, -overlap);
+            b.pos.addScaledVector(diff, overlap);
+            if (a.scattered || b.scattered) {
+              a.scattered = true;
+              b.scattered = true;
+              a.vel.addScaledVector(diff, -2.5);
+              b.vel.addScaledVector(diff, 2.5);
+              a.vel.y = Math.max(a.vel.y, 1.5);
+              b.vel.y = Math.max(b.vel.y, 1.5);
+            }
+          }
+        }
+
+        if (!a.scattered && a.homePos.y > halfSize + 0.1) {
+          let hasSupport = false;
+          for (let k = 0; k < gifts.length; k++) {
+            if (i === k) continue;
+            const below = gifts[k];
+            if (!below.scattered && !below.carriedBy && Math.abs((a.pos.y - below.pos.y) - giftSize) < 0.25) {
+              if (Math.hypot(a.pos.x - below.pos.x, a.pos.z - below.pos.z) < giftSize * 0.95) {
+                hasSupport = true;
+                break;
+              }
+            }
+          }
+          if (!hasSupport) {
+            a.scattered = true;
+            a.vel.set((Math.random() - 0.5) * 2.5, 0.5, (Math.random() - 0.5) * 2.5);
+            a.angVel.set((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+          }
+        }
+
+        if (a.scattered) {
+          a.vel.y -= 18 * dt;
+          a.pos.addScaledVector(a.vel, dt);
+          a.mesh.rotation.x += a.angVel.x * dt;
+          a.mesh.rotation.y += a.angVel.y * dt;
+          a.mesh.rotation.z += a.angVel.z * dt;
+
+          if (a.pos.y < halfSize) {
+            a.pos.y = halfSize;
+            a.vel.y = -a.vel.y * 0.35;
+            if (Math.abs(a.vel.y) < 0.6) a.vel.y = 0;
+            a.vel.x *= 0.86;
+            a.vel.z *= 0.86;
+            a.angVel.multiplyScalar(0.84);
+          }
+          const gDx = a.pos.x;
+          const gDz = a.pos.z - 1.5;
+          const gDist = Math.hypot(gDx, gDz);
+          const maxGiftR = 21.3;
+          if (gDist > maxGiftR) {
+            const nx = gDx / gDist;
+            const nz = gDz / gDist;
+            a.pos.x = nx * maxGiftR;
+            a.pos.z = 1.5 + nz * maxGiftR;
+            const dot = a.vel.x * nx + a.vel.z * nz;
+            if (dot > 0) {
+              a.vel.x -= 1.55 * dot * nx;
+              a.vel.z -= 1.55 * dot * nz;
+            }
+          }
+        } else {
+          stackedCount++;
+        }
+
+        a.mesh.position.copy(a.pos);
+      }
+
+      elves.forEach((elf, elfIdx) => {
+        if (elf.state === 'idle') {
+          elf.waitTimer = 0;
+          const nextGift = findNextGiftForElf(elf);
+          if (nextGift) {
+            nextGift.claimedBy = elf;
+            elf.targetGift = nextGift;
+            elf.state = 'toGift';
+          } else {
+            const res = moveTowards(elf.root.position, elf.homePos.x, elf.homePos.z, 7.8, dt);
+            if (!res.arrived) {
+              elf.root.rotation.y = res.angle;
+              animateElfBody(elf, true, false, dt, t);
+            } else {
+              const lookAngle = Math.atan2(0 - elf.root.position.x, baseZ - elf.root.position.z);
+              elf.root.rotation.y = lookAngle;
+              animateElfBody(elf, false, false, dt, t);
+            }
+          }
+        }
+
+        if (elf.state === 'toGift') {
+          const g = elf.targetGift;
+          if (!g || !g.scattered || g.carriedBy !== null) {
+            if (g && g.claimedBy === elf) g.claimedBy = null;
+            elf.targetGift = null;
+            elf.state = 'idle';
+          } else {
+            const res = moveTowards(elf.root.position, g.pos.x, g.pos.z, 12.2, dt);
+            elf.root.rotation.y = res.angle;
+            animateElfBody(elf, true, false, dt, t);
+
+            if (res.arrived || Math.hypot(g.pos.x - elf.root.position.x, g.pos.z - elf.root.position.z) < 0.95) {
+              g.carriedBy = elf;
+              g.vel.set(0, 0, 0);
+              g.angVel.set(0, 0, 0);
+              g.mesh.rotation.set(0, 0, 0);
+              elf.waitTimer = 0;
+              elf.state = 'toHome';
+            }
+          }
+        }
+
+        if (elf.state === 'toHome') {
+          const g = elf.targetGift;
+          if (!g || g.carriedBy !== elf) {
+            elf.targetGift = null;
+            elf.state = 'idle';
+          } else {
+            const sideSign = elfIdx === 0 ? -1 : 1;
+            const standX = g.homePos.x + sideSign * 0.85;
+            const standZ = g.homePos.z + (elfIdx === 0 ? 1.15 : 1.45);
+            const res = moveTowards(elf.root.position, standX, standZ, 10.8, dt);
+            elf.root.rotation.y = res.angle;
+            animateElfBody(elf, true, true, dt, t);
+
+            const forwardX = Math.sin(elf.root.rotation.y);
+            const forwardZ = Math.cos(elf.root.rotation.y);
+            g.pos.set(
+              elf.root.position.x + forwardX * 0.72,
+              1.68 + elf.root.position.y,
+              elf.root.position.z + forwardZ * 0.72
+            );
+            g.mesh.position.copy(g.pos);
+            g.mesh.rotation.set(0, elf.root.rotation.y, 0);
+
+            if (res.arrived) {
+              if (isGiftReadyToPlace(g)) {
+                g.carriedBy = null;
+                g.claimedBy = null;
+                g.scattered = false;
+                g.pos.copy(g.homePos);
+                g.mesh.position.copy(g.homePos);
+                g.mesh.rotation.set(0, 0, 0);
+                elf.targetGift = null;
+                elf.waitTimer = 0;
+                elf.state = 'idle';
+              } else {
+                elf.waitTimer += dt;
+                animateElfBody(elf, false, true, dt, t);
+                if (elf.waitTimer > 0.5) {
+                  g.carriedBy = null;
+                  g.claimedBy = null;
+                  g.scattered = true;
+                  g.pos.set(elf.root.position.x + (elfIdx === 0 ? -1.4 : 1.4), halfSize, elf.root.position.z + 1.2);
+                  g.vel.set(0, 0, 0);
+                  g.mesh.position.copy(g.pos);
+                  elf.targetGift = null;
+                  elf.waitTimer = 0;
+                  elf.state = 'idle';
+                }
+              }
+            }
+          }
+        }
+      });
+
+      giftCounterEl.textContent = `已堆好：${stackedCount} / ${TOTAL_GIFTS} 個禮物`;
+      if (stackedCount === TOTAL_GIFTS) {
+        elfStatusEl.textContent = '🎅 小精靈狀態：21 個禮物六層塔全排好囉！';
+        elfStatusEl.style.color = '#86efac';
+      } else {
+        elfStatusEl.textContent = `⚡ 小精靈狀態：渦輪加速搶救中（剩 ${TOTAL_GIFTS - stackedCount} 個）`;
+        elfStatusEl.style.color = '#fde047';
+      }
+
+      const camOffsetX = Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+      const camOffsetY = Math.sin(camPitch) * camDist + 1.8;
+      const camOffsetZ = Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+
+      camera.position.set(
+        player.position.x + camOffsetX,
+        player.position.y + camOffsetY,
+        player.position.z + camOffsetZ
+      );
+      camera.lookAt(player.position.x, player.position.y + 1.4, player.position.z);
+
+      
+    scene.traverse(obj => {
+      if (obj.isGroup && obj.position.y > 15 && obj.children.length >= 1) {
+        if (obj.userData.sleighFlipped && obj.children.length === 1 && obj.children[0].isGroup) {
+          obj.children[0].rotation.y = 0;
+        }
+        if (obj.userData.prevSleighPos) {
+          const dx = obj.position.x - obj.userData.prevSleighPos.x;
+          const dz = obj.position.z - obj.userData.prevSleighPos.z;
+          if (Math.hypot(dx, dz) > 0.0001) {
+            obj.rotation.set(0, Math.atan2(dx, dz) + Math.PI, 0);
+          }
+        } else {
+          obj.userData.prevSleighPos = new THREE.Vector3();
+        }
+        obj.userData.prevSleighPos.copy(obj.position);
+      }
+    });
+    renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+
+<div id="audioBar" style="position:fixed;top:10px;right:10px;display:flex;gap:6px;z-index:30;">
+  <button id="bgmBtn" style="padding:6px 10px;border-radius:12px;border:1.5px solid #ffd56b;background:rgba(15,28,48,0.85);color:#fff;font-weight:700;font-size:12px;">🎵 音樂:開</button>
+  <button id="sfxBtn" style="padding:6px 10px;border-radius:12px;border:1.5px solid #ffd56b;background:rgba(15,28,48,0.85);color:#fff;font-weight:700;font-size:12px;">🔊 音效:開</button>
+</div>
+<script>
+(function(){
+  let ctx=null, sfxOn=true, bgmOn=true, step=0, prevStacked=21;
+  const notes=[659,659,659,0,659,659,659,0,659,784,523,587,659,0,0,0,698,698,698,698,698,659,659,659,659,587,587,659,587,0,784,0];
+  function ac(){ if(!ctx){ const A=window.AudioContext||window.webkitAudioContext; if(A) ctx=new A(); } if(ctx&&ctx.state==='suspended') ctx.resume(); return ctx; }
+  function tone(f,d,t='sine',v=0.14,delay=0){
+    const c=ac(); if(!c||!f) return; const now=c.currentTime+delay, o=c.createOscillator(), g=c.createGain();
+    o.type=t; o.frequency.setValueAtTime(f,now); g.gain.setValueAtTime(v,now); g.gain.exponentialRampToValueAtTime(0.001,now+d);
+    o.connect(g); g.connect(c.destination); o.start(now); o.stop(now+d+0.02);
+  }
+  setInterval(()=>{ if(bgmOn&&ctx&&ctx.state==='running'){ const f=notes[step++%notes.length]; if(f) tone(f,0.32,'sine',0.055); } },260);
+  ['pointerdown','keydown'].forEach(e=>window.addEventListener(e,ac,{passive:true}));
+  document.getElementById('bgmBtn').onclick=function(){ bgmOn=!bgmOn; this.textContent=bgmOn?'🎵 音樂:開':'🎶 音樂:關'; ac(); };
+  document.getElementById('sfxBtn').onclick=function(){ sfxOn=!sfxOn; this.textContent=sfxOn?'🔊 音效:開':'🔇 音效:關'; ac(); };
+  setInterval(()=>{
+    const el=document.getElementById('giftCounter'); if(!el) return;
+    const m=el.textContent.match(/(\d+)\s*\/\s*(\d+)/); if(!m) return;
+    const cur=+m[1], tot=+m[2];
+    if(sfxOn && cur!==prevStacked){
+      if(cur<prevStacked){ tone(180,0.14,'triangle',0.22); tone(640,0.18,'sine',0.14,0.05); tone(820,0.16,'sine',0.12,0.12); }
+      else if(cur===tot){ [523,659,784,1046].forEach((n,i)=>tone(n,0.25,'sine',0.15,i*0.07)); }
+      else{ tone(587,0.12,'sine',0.12); tone(880,0.16,'sine',0.12,0.06); }
+    }
+    prevStacked=cur;
+  },120);
+})();
+</script>
+
+<script id="v43SwapFrontBack">
+(function() {
+  // 1. 確保提示框穩穩放在下方搖桿右側
+  function fixHudV19() {
+    const divs = document.querySelectorAll('div');
+    for (let i = 0; i < divs.length; i++) {
+      const el = divs[i];
+      if (!el.textContent || !el.textContent.includes('已堆好：')) continue;
+      let box = el;
+      while (box && box !== document.body) {
+        const st = window.getComputedStyle(box);
+        if (st.position === 'fixed' || st.position === 'absolute') {
+          if (box.offsetHeight > 30 && box.offsetHeight < 260) {
+            box.style.setProperty('top', 'auto', 'important');
+            box.style.setProperty('bottom', '16px', 'important');
+            box.style.setProperty('left', '136px', 'important');
+            box.style.setProperty('right', window.innerWidth >= 768 ? 'auto' : '12px', 'important');
+            box.style.setProperty('width', 'auto', 'important');
+            box.style.setProperty('max-width', window.innerWidth >= 768 ? '380px' : 'calc(100vw - 150px)', 'important');
+            box.style.setProperty('padding', '6px 10px', 'important');
+            box.style.setProperty('z-index', '25', 'important');
+          }
+          break;
+        }
+        box = box.parentElement;
+      }
+    }
+  }
+
+  // 2. 直接把雪橇群組內部每個零件的 Z 座標與 Y 軸朝向全部前後對調（Z -> -Z，rotation.y -> rotation.y + PI）
+  // 這樣不管外層軌跡怎麼飛、怎麼轉向，馴鹿永遠變成在最前面拉雪橇！
+  function swapSleighPartsOnce() {
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    if (!scn || !scn.children) return false;
+    let swapped = false;
+    for (let i = 0; i < scn.children.length; i++) {
+      const obj = scn.children[i];
+      if (obj && obj.isGroup && obj.position && obj.position.y > 12 && !obj.userData.v43Swapped) {
+        obj.userData.v43Swapped = true;
+        // 找出這台雪橇所有子物件的 Z 中心點，將每個零件前後鏡像對調並轉向 180 度
+        let minZ = Infinity, maxZ = -Infinity;
+        obj.children.forEach(c => {
+          if (c.position.z < minZ) minZ = c.position.z;
+          if (c.position.z > maxZ) maxZ = c.position.z;
+        });
+        const midZ = (Number.isFinite(minZ) && Number.isFinite(maxZ)) ? (minZ + maxZ) * 0.5 : 0;
+        obj.children.forEach(c => {
+          c.position.z = 2 * midZ - c.position.z;
+          c.rotation.y += Math.PI;
+          // 修正傾斜角方向 (如聖誕帽或靠背的 rotation.x)
+          c.rotation.x = -c.rotation.x;
+        });
+        swapped = true;
+      }
+    }
+    return swapped;
+  }
+
+  setInterval(() => {
+    fixHudV19();
+    swapSleighPartsOnce();
+  }, 100);
+  window.addEventListener('resize', fixHudV19);
+})();
+</script>
+
+<script id="v43CarouselAddon">
+(function() {
+  function initMerryGoRound() {
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    if (!scn || !window.THREE) return false;
+    if (scn.getObjectByName('christmasCarousel')) return true;
+
+    const carousel = new THREE.Group();
+    carousel.name = 'christmasCarousel';
+    // 擺放在大紅毯右側外圍雪地上，完全不擋聖誕樹與紅毯撿禮物區
+    carousel.position.set(33.5, 0, -4.5);
+    carousel.scale.setScalar(1.35);
+
+    // 共用輕量材質，確保手機 60 FPS 順暢運行
+    const matRed = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.45 });
+    const matCream = new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.5 });
+    const matGold = new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#d97706', emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.3 });
+    const matWood = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.7 });
+    const matBulb = new THREE.MeshBasicMaterial({ color: '#fef08a' });
+
+    // 1. 底座平台與中央鏡柱
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.7, 0.45, 24), matWood);
+    base.position.y = 0.225;
+    carousel.add(base);
+
+    const floor = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.12, 24), matCream);
+    floor.position.y = 0.5;
+    carousel.add(floor);
+
+    const centerPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 4.6, 16), matRed);
+    centerPillar.position.y = 2.8;
+    carousel.add(centerPillar);
+
+    [1.4, 2.8, 4.2].forEach(ry => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.08, 8, 20), matGold);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = ry;
+      carousel.add(ring);
+    });
+
+    // 2. 紅白相間馬戲團尖頂帳篷與金色頂球
+    const roofGroup = new THREE.Group();
+    roofGroup.position.y = 5.1;
+    const roofBase = new THREE.Mesh(new THREE.ConeGeometry(4.65, 2.5, 16), matRed);
+    roofBase.position.y = 1.25;
+    roofGroup.add(roofBase);
+
+    // 8 片奶油白扇形裝飾條紋
+    for (let s = 0; s < 8; s++) {
+      const stripe = new THREE.Mesh(new THREE.ConeGeometry(4.68, 2.52, 4), matCream);
+      stripe.position.y = 1.25;
+      stripe.rotation.y = (s / 8) * Math.PI * 2;
+      stripe.scale.set(0.36, 1, 1);
+      roofGroup.add(stripe);
+    }
+
+    const eavesRim = new THREE.Mesh(new THREE.TorusGeometry(4.62, 0.14, 8, 24), matGold);
+    eavesRim.rotation.x = Math.PI / 2;
+    roofGroup.add(eavesRim);
+
+    // 屋簷一圈暖黃小燈泡
+    for (let b = 0; b < 16; b++) {
+      const a = (b / 16) * Math.PI * 2;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), matBulb);
+      bulb.position.set(Math.cos(a) * 4.6, -0.05, Math.sin(a) * 4.6);
+      roofGroup.add(bulb);
+    }
+
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 12), matGold);
+    finial.position.y = 2.68;
+    roofGroup.add(finial);
+    carousel.add(roofGroup);
+
+    // 3. 5 匹會上下起伏的可愛小木馬
+    const horseColors = ['#ffffff', '#f59e0b', '#fca5a5', '#93c5fd', '#fde68a'];
+    const saddleColors = ['#dc2626', '#16a34a', '#2563eb', '#9333ea', '#ea580c'];
+    const horses = [];
+
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2;
+      const radius = 2.85;
+      const px = Math.cos(angle) * radius;
+      const pz = Math.sin(angle) * radius;
+
+      // 金色直立滑竿
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.7, 8), matGold);
+      pole.position.set(px, 2.85, pz);
+      carousel.add(pole);
+
+      // 小木馬本體群組
+      const horse = new THREE.Group();
+      horse.position.set(px, 2.1, pz);
+      horse.rotation.y = -angle + Math.PI; // 沿切線朝前奔跑
+
+      const hMat = new THREE.MeshStandardMaterial({ color: horseColors[i], roughness: 0.45 });
+      const sMat = new THREE.MeshStandardMaterial({ color: saddleColors[i], roughness: 0.5 });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.52, 1.15), hMat);
+      horse.add(body);
+
+      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.52), sMat);
+      saddle.position.y = 0.24;
+      horse.add(saddle);
+
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.62, 0.36), hMat);
+      neck.position.set(0, 0.42, 0.42);
+      neck.rotation.x = 0.38;
+      horse.add(neck);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.52), hMat);
+      head.position.set(0, 0.68, 0.62);
+      head.rotation.x = 0.2;
+      horse.add(head);
+
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 8), matGold);
+      tail.position.set(0, 0.05, -0.68);
+      tail.rotation.x = -0.55;
+      horse.add(tail);
+
+      // 四條奔跑馬腿
+      [[-0.18, 0.38, -0.35], [0.18, 0.38, -0.2], [-0.18, -0.38, 0.35], [0.18, -0.38, 0.2]].forEach(([lx, lz, rotX]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.52, 0.14), hMat);
+        leg.position.set(lx, -0.42, lz);
+        leg.rotation.x = rotX;
+        horse.add(leg);
+      });
+
+      carousel.add(horse);
+      horses.push({ mesh: horse, phase: i * ((Math.PI * 2) / 5) });
+    }
+
+    scn.add(carousel);
+
+    let lastTime = performance.now();
+    function animateCarousel(now) {
+      requestAnimationFrame(animateCarousel);
+      const dt = Math.min(0.05, (now - lastTime) * 0.001);
+      lastTime = now;
+      const t = now * 0.001;
+      carousel.rotation.y += dt * 0.65;
+      for (let i = 0; i < horses.length; i++) {
+        horses[i].mesh.position.y = 2.05 + Math.sin(t * 3.4 + horses[i].phase) * 0.36;
+      }
+    }
+    requestAnimationFrame(animateCarousel);
+    return true;
+  }
+
+  const checkTimer = setInterval(() => {
+    if (initMerryGoRound()) clearInterval(checkTimer);
+  }, 150);
+})();
+</script>
+
+<script id="v43FerrisWheelAddon">
+(function() {
+  function initFerrisWheel() {
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    if (!scn || !window.THREE) return false;
+    if (scn.getObjectByName('christmasFerrisWheel')) return true;
+
+    const ferris = new THREE.Group();
+    ferris.name = 'christmasFerrisWheel';
+    // 擺放在大紅毯左側外圍雪地上，與右側旋轉木馬左右對稱、完全不擋聖誕樹與紅毯
+    ferris.position.set(-34.5, 0, -5.5);
+    ferris.rotation.y = 0.25;
+    ferris.scale.setScalar(1.3);
+
+    // 共用輕量材質，確保手機與電腦維持順暢 60 FPS
+    const matBase = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.75 });
+    const matLeg = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.45 });
+    const matGold = new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#d97706', emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.3 });
+    const matSpoke = new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.5 });
+    const matBulb = new THREE.MeshBasicMaterial({ color: '#fef08a' });
+
+    // 1. 底座平台與 A 字型雙側支撐架
+    const base = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.45, 5.2), matBase);
+    base.position.y = 0.225;
+    ferris.add(base);
+
+    const hubY = 7.4;
+    const zOffsets = [-1.45, 1.45];
+    zOffsets.forEach(zPos => {
+      [-2.4, 2.4].forEach(xFoot => {
+        const dx = -xFoot;
+        const dy = hubY - 0.3;
+        const len = Math.hypot(dx, dy);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, len, 10), matLeg);
+        leg.position.set(xFoot * 0.5, 0.3 + dy * 0.5, zPos);
+        leg.rotation.z = Math.atan2(-dx, dy);
+        ferris.add(leg);
+      });
+    });
+
+    // 中央金色主軸
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 3.6, 14), matGold);
+    axle.rotation.x = Math.PI / 2;
+    axle.position.y = hubY;
+    ferris.add(axle);
+
+    // 2. 旋轉大輪盤（前後雙輪圈＋輻條＋暖黃燈泡）
+    const wheelGroup = new THREE.Group();
+    wheelGroup.position.y = hubY;
+    ferris.add(wheelGroup);
+
+    const wheelRadius = 5.4;
+    const cabinCount = 8;
+    const wheelZ = [-0.95, 0.95];
+
+    wheelZ.forEach(wz => {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(wheelRadius, 0.14, 8, 32), matGold);
+      rim.position.z = wz;
+      wheelGroup.add(rim);
+
+      const innerRim = new THREE.Mesh(new THREE.TorusGeometry(wheelRadius * 0.55, 0.08, 8, 24), matLeg);
+      innerRim.position.z = wz;
+      wheelGroup.add(innerRim);
+
+      for (let i = 0; i < cabinCount; i++) {
+        const ang = (i / cabinCount) * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, wheelRadius, 6), matSpoke);
+        spoke.position.set(Math.cos(ang) * wheelRadius * 0.5, Math.sin(ang) * wheelRadius * 0.5, wz);
+        spoke.rotation.z = ang - Math.PI / 2;
+        wheelGroup.add(spoke);
+      }
+
+      // 外圈 16 顆暖黃小燈泡
+      for (let b = 0; b < 16; b++) {
+        const ba = (b / 16) * Math.PI * 2;
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), matBulb);
+        bulb.position.set(Math.cos(ba) * (wheelRadius + 0.14), Math.sin(ba) * (wheelRadius + 0.14), wz);
+        wheelGroup.add(bulb);
+      }
+    });
+
+    // 3. 8 個彩色聖誕小車廂（隨輪盤旋轉時自動保持垂直水平不翻覆）
+    const cabinColors = ['#dc2626', '#16a34a', '#2563eb', '#f59e0b', '#9333ea', '#0d9488', '#ea580c', '#e11d48'];
+    const cabins = [];
+
+    for (let i = 0; i < cabinCount; i++) {
+      const ang = (i / cabinCount) * Math.PI * 2;
+      const pivot = new THREE.Group();
+      pivot.position.set(Math.cos(ang) * wheelRadius, Math.sin(ang) * wheelRadius, 0);
+
+      // 橫向掛軸
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.0, 8), matGold);
+      bar.rotation.x = Math.PI / 2;
+      pivot.add(bar);
+
+      const cMat = new THREE.MeshStandardMaterial({ color: cabinColors[i % cabinColors.length], roughness: 0.45 });
+      // 懸吊桿
+      const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.55, 6), matGold);
+      hanger.position.y = -0.28;
+      pivot.add(hanger);
+
+      // 車廂本體與小帳篷頂
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.78, 1.15), cMat);
+      box.position.y = -0.82;
+      pivot.add(box);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.76, 0.42, 4), matSpoke);
+      cap.position.y = -0.25;
+      cap.rotation.y = Math.PI / 4;
+      pivot.add(cap);
+
+      wheelGroup.add(pivot);
+      cabins.push(pivot);
+    }
+
+    scn.add(ferris);
+
+    let lastTime = performance.now();
+    function animateFerris(now) {
+      requestAnimationFrame(animateFerris);
+      const dt = Math.min(0.05, (now - lastTime) * 0.001);
+      lastTime = now;
+      wheelGroup.rotation.z += dt * 0.35;
+      // 反向抵消旋轉角度，讓每個小車廂永遠保持正立不倒轉
+      for (let i = 0; i < cabins.length; i++) {
+        cabins[i].rotation.z = -wheelGroup.rotation.z;
+      }
+    }
+    requestAnimationFrame(animateFerris);
+    return true;
+  }
+
+  const checkTimer = setInterval(() => {
+    if (initFerrisWheel()) clearInterval(checkTimer);
+  }, 150);
+})();
+</script>
+
+<script id="v43ChristmasTrainAddon">
+(function() {
+  function initChristmasTrain() {
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    if (!scn || !window.THREE) return false;
+    if (scn.getObjectByName('christmasTrainSystem')) return true;
+
+    const trainSys = new THREE.Group();
+    trainSys.name = 'christmasTrainSystem';
+
+    // 鋪設在大紅毯外圍雪地上 (半徑 24.4)，不擋紅毯撿禮物區，也不會撞到左右兩側的摩天輪 (x=-28.5) 與旋轉木馬 (x=27.5)
+    const trackRadius = 24.4;
+    const trackCenterZ = 0.0;
+
+    // 共用輕量材質，確保手機與電腦維持順暢 60 FPS
+    const matRail = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.75, roughness: 0.3 });
+    const matTie = new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.9 });
+    const matRed = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.4 });
+    const matGreen = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.45 });
+    const matBlue = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.45 });
+    const matGold = new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#d97706', emissiveIntensity: 0.3, metalness: 0.6, roughness: 0.3 });
+    const matDark = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.6 });
+    const matWhite = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 });
+    const matSmoke = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 });
+
+    // 1. 雙圈金屬鐵軌與 72 根木枕木
+    [trackRadius - 0.38, trackRadius + 0.38].forEach(r => {
+      const rail = new THREE.Mesh(new THREE.TorusGeometry(r, 0.055, 6, 72), matRail);
+      rail.rotation.x = Math.PI / 2;
+      rail.position.set(0, 0.09, trackCenterZ);
+      trainSys.add(rail);
+    });
+
+    const tieGeo = new THREE.BoxGeometry(1.25, 0.07, 0.24);
+    const tieCount = 72;
+    for (let i = 0; i < tieCount; i++) {
+      const a = (i / tieCount) * Math.PI * 2;
+      const tie = new THREE.Mesh(tieGeo, matTie);
+      tie.position.set(Math.cos(a) * trackRadius, 0.035, trackCenterZ + Math.sin(a) * trackRadius);
+      tie.rotation.y = -a;
+      trainSys.add(tie);
+    }
+
+    // 輔助函式：建立車輪組
+    function addWheels(carGroup, zPositions, radius = 0.26) {
+      const wGeo = new THREE.CylinderGeometry(radius, radius, 0.12, 12);
+      wGeo.rotateZ(Math.PI / 2);
+      zPositions.forEach(wz => {
+        [-0.46, 0.46].forEach(wx => {
+          const w = new THREE.Mesh(wGeo, matGold);
+          w.position.set(wx, radius + 0.06, wz);
+          carGroup.add(w);
+        });
+      });
+    }
+
+    // 2. 蒸汽火車頭（朝 +Z 方向前進）
+    const loco = new THREE.Group();
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.25, 2.35), matDark);
+    chassis.position.y = 0.42;
+    loco.add(chassis);
+
+    const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.45, 14), matRed);
+    boiler.rotation.x = Math.PI / 2;
+    boiler.position.set(0, 0.88, 0.32);
+    loco.add(boiler);
+
+    const goldBand = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.14, 14), matGold);
+    goldBand.rotation.x = Math.PI / 2;
+    goldBand.position.set(0, 0.88, 0.85);
+    loco.add(goldBand);
+
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.15, 0.85), matGreen);
+    cabin.position.set(0, 1.08, -0.68);
+    loco.add(cabin);
+
+    const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.14, 1.02), matGold);
+    cabRoof.position.set(0, 1.7, -0.68);
+    loco.add(cabRoof);
+
+    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.11, 0.52, 10), matDark);
+    chimney.position.set(0, 1.48, 0.72);
+    loco.add(chimney);
+
+    const cowcatcher = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.55, 4), matGold);
+    cowcatcher.rotation.x = Math.PI / 2;
+    cowcatcher.rotation.y = Math.PI / 4;
+    cowcatcher.position.set(0, 0.42, 1.32);
+    loco.add(cowcatcher);
+
+    const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: '#fef08a' }));
+    headlight.position.set(0, 0.92, 1.08);
+    loco.add(headlight);
+
+    addWheels(loco, [-0.65, 0.05, 0.7], 0.28);
+    trainSys.add(loco);
+
+    // 3. 兩節可愛禮物與糖果車廂
+    function createCarriage(bodyMat, roofMat, decoType) {
+      const car = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.22, 1.95), matDark);
+      base.position.y = 0.4;
+      car.add(base);
+
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.85, 1.82), bodyMat);
+      box.position.y = 0.92;
+      car.add(box);
+
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.14, 1.86), matGold);
+      stripe.position.y = 0.92;
+      car.add(stripe);
+
+      if (decoType === 'gifts') {
+        const g1 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.52, 0.52), matRed);
+        g1.position.set(-0.15, 1.55, 0.35);
+        const g2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), matGold);
+        g2.position.set(0.18, 1.52, -0.32);
+        car.add(g1, g2);
+      } else {
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.16, 1.96), roofMat);
+        roof.position.y = 1.42;
+        const treeMini = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.75, 10), matGreen);
+        treeMini.position.y = 1.85;
+        car.add(roof, treeMini);
+      }
+
+      addWheels(car, [-0.58, 0.58], 0.25);
+      trainSys.add(car);
+      return car;
+    }
+
+    const car1 = createCarriage(matBlue, matWhite, 'gifts');
+    const car2 = createCarriage(matRed, matWhite, 'tree');
+    const trainCars = [loco, car1, car2];
+
+    // 4. 煙囪飄出的白色小煙圈
+    const puffs = [];
+    for (let i = 0; i < 6; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), matSmoke.clone());
+      trainSys.add(p);
+      puffs.push({ mesh: p, offset: i / 6 });
+    }
+
+    scn.add(trainSys);
+
+    // 沿圓形軌道放置並朝切線前進
+    function placeOnTrack(obj, theta) {
+      const x = Math.cos(theta) * trackRadius;
+      const z = trackCenterZ + Math.sin(theta) * trackRadius;
+      obj.position.set(x, 0, z);
+      // 順時針增加 theta 時，切線方向為 (-sin(theta), cos(theta))
+      obj.rotation.y = Math.atan2(-Math.sin(theta), Math.cos(theta));
+    }
+
+    let headAngle = 0.4;
+    let lastTime = performance.now();
+
+    function animateTrain(now) {
+      requestAnimationFrame(animateTrain);
+      const dt = Math.min(0.05, (now - lastTime) * 0.001);
+      lastTime = now;
+
+      headAngle += dt * 0.34;
+      const spacingAngle = 0.105; // 車廂之間在軌道上的圓心角間距
+
+      for (let i = 0; i < trainCars.length; i++) {
+        placeOnTrack(trainCars[i], headAngle - i * spacingAngle);
+      }
+
+      // 更新煙囪白煙動畫
+      const chimWorldX = loco.position.x + Math.sin(loco.rotation.y) * 0.72;
+      const chimWorldZ = loco.position.z + Math.cos(loco.rotation.y) * 0.72;
+      const t = now * 0.0012;
+      for (let i = 0; i < puffs.length; i++) {
+        const life = (t + puffs[i].offset) % 1;
+        const m = puffs[i].mesh;
+        m.position.set(
+          chimWorldX - Math.sin(loco.rotation.y) * life * 1.1,
+          1.75 + life * 1.65,
+          chimWorldZ - Math.cos(loco.rotation.y) * life * 1.1
+        );
+        m.scale.setScalar(0.55 + life * 1.35);
+        m.material.opacity = (1 - life) * 0.75;
+      }
+    }
+
+    requestAnimationFrame(animateTrain);
+    return true;
+  }
+
+  const checkTimer = setInterval(() => {
+    if (initChristmasTrain()) clearInterval(checkTimer);
+  }, 150);
+})();
+</script>
+
+<script id="v43EasterEggAddon">
+(function() {
+  let eggAudioCtx = null;
+  function getEggAudio() {
+    if (!eggAudioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) eggAudioCtx = new AC();
+    }
+    if (eggAudioCtx && eggAudioCtx.state === 'suspended') eggAudioCtx.resume().catch(() => {});
+    return eggAudioCtx;
+  }
+
+  // 可愛雙音蒸汽火車鳴笛聲「嗚～嗚！」
+  function playTrainWhistle() {
+    const ctx = getEggAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [
+      { start: 0.0, dur: 0.24, f1: 587.33, f2: 739.99 },
+      { start: 0.30, dur: 0.45, f1: 587.33, f2: 739.99 }
+    ];
+    notes.forEach(n => {
+      [n.f1, n.f2].forEach(freq => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq * 0.96, now + n.start);
+        osc.frequency.linearRampToValueAtTime(freq, now + n.start + 0.05);
+        gain.gain.setValueAtTime(0.001, now + n.start);
+        gain.gain.linearRampToValueAtTime(0.11, now + n.start + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + n.start);
+        osc.stop(now + n.start + n.dur + 0.02);
+      });
+    });
+  }
+
+  // 煙火升空咻聲＋璀璨爆開音效
+  function playFireworkBoom() {
+    const ctx = getEggAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 升空哨音
+    const whistle = ctx.createOscillator();
+    const wGain = ctx.createGain();
+    whistle.type = 'sine';
+    whistle.frequency.setValueAtTime(420, now);
+    whistle.frequency.exponentialRampToValueAtTime(1250, now + 0.28);
+    wGain.gain.setValueAtTime(0.06, now);
+    wGain.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
+    whistle.connect(wGain);
+    wGain.connect(ctx.destination);
+    whistle.start(now);
+    whistle.stop(now + 0.3);
+
+    // 煙火爆開低頻與星光閃爍音
+    const boom = ctx.createOscillator();
+    const bGain = ctx.createGain();
+    boom.type = 'sawtooth';
+    boom.frequency.setValueAtTime(140, now + 0.28);
+    boom.frequency.exponentialRampToValueAtTime(38, now + 0.72);
+    bGain.gain.setValueAtTime(0.001, now + 0.28);
+    bGain.gain.linearRampToValueAtTime(0.18, now + 0.31);
+    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+    boom.connect(bGain);
+    bGain.connect(ctx.destination);
+    boom.start(now + 0.28);
+    boom.stop(now + 0.78);
+
+    [1046.5, 1318.5, 1567.98, 2093.0].forEach((freq, idx) => {
+      const sp = ctx.createOscillator();
+      const sGain = ctx.createGain();
+      const t = now + 0.30 + idx * 0.045;
+      sp.type = 'sine';
+      sp.frequency.setValueAtTime(freq, t);
+      sGain.gain.setValueAtTime(0.07, t);
+      sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      sp.connect(sGain);
+      sGain.connect(ctx.destination);
+      sp.start(t);
+      sp.stop(t + 0.30);
+    });
+  }
+
+  const activeParticles = [];
+
+  // 噴出愛心/白煙蒸汽泡泡
+  function spawnTrainSteamBurst(scn, originPos) {
+    const geo = new THREE.SphereGeometry(0.28, 8, 8);
+    for (let i = 0; i < 12; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: i % 3 === 0 ? '#ffd166' : '#ffffff',
+        transparent: true,
+        opacity: 0.92
+      });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(originPos).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.8, (Math.random() - 0.5) * 0.6));
+      scn.add(m);
+      activeParticles.push({
+        mesh: m,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 2.2, 3.2 + Math.random() * 2.5, (Math.random() - 0.5) * 2.2),
+        gravity: -1.5,
+        life: 0,
+        maxLife: 1.1 + Math.random() * 0.3
+      });
+    }
+  }
+
+  // 摩天輪上空七彩煙火綻放
+  function spawnFerrisFireworks(scn, basePos) {
+    const palette = ['#ff4d6d', '#ffd166', '#06d6a0', '#38bdf8', '#c084fc', '#fb923c', '#f472b6', '#ffffff'];
+    const geo = new THREE.SphereGeometry(0.27, 6, 6);
+    const offsets = [
+      { dx: -4.5, dy: 16.0, dz: 2.5 },
+      { dx: 3.8,  dy: 18.2, dz: -2.2 },
+      { dx: -0.5, dy: 21.0, dz: 0.5 },
+      { dx: -5.2, dy: 19.8, dz: -3.0 },
+      { dx: 4.8,  dy: 17.5, dz: 3.2 }
+    ];
+    for (let burst = 0; burst < offsets.length; burst++) {
+      const off = offsets[burst];
+      const center = new THREE.Vector3(basePos.x + off.dx, off.dy, basePos.z + off.dz);
+      const colorA = palette[Math.floor(Math.random() * palette.length)];
+      const colorB = palette[Math.floor(Math.random() * palette.length)];
+      const colorC = palette[Math.floor(Math.random() * palette.length)];
+      for (let i = 0; i < 42; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const speed = 5.5 + Math.random() * 6.0;
+        const col = i % 3 === 0 ? colorA : (i % 3 === 1 ? colorB : colorC);
+        const mat = new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 1
+        });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.copy(center);
+        scn.add(m);
+        activeParticles.push({
+          mesh: m,
+          vel: new THREE.Vector3(
+            Math.sin(phi) * Math.cos(theta) * speed,
+            Math.cos(phi) * speed + 2.0,
+            Math.sin(phi) * Math.sin(theta) * speed
+          ),
+          gravity: -6.2,
+          life: -burst * 0.22,
+          maxLife: 1.55 + Math.random() * 0.45
+        });
+      }
+    }
+  }
+
+  let lastFrame = performance.now();
+  function updateParticles(now) {
+    requestAnimationFrame(updateParticles);
+    const dt = Math.min(0.05, (now - lastFrame) * 0.001);
+    lastFrame = now;
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    if (!scn) return;
+
+    for (let i = activeParticles.length - 1; i >= 0; i--) {
+      const p = activeParticles[i];
+      p.life += dt;
+      if (p.life < 0) continue;
+      if (p.life >= p.maxLife) {
+        scn.remove(p.mesh);
+        p.mesh.material.dispose();
+        activeParticles.splice(i, 1);
+        continue;
+      }
+      p.vel.y += p.gravity * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      const ratio = 1 - p.life / p.maxLife;
+      p.mesh.scale.setScalar(Math.max(0.1, ratio * 1.15));
+      p.mesh.material.opacity = ratio;
+    }
+  }
+  requestAnimationFrame(updateParticles);
+
+  // 攔截點擊畫面，偵測是否點中「聖誕小火車」或「摩天輪」
+  function setupClickEggs() {
+    const cvs = document.querySelector('canvas');
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    const cam = typeof camera !== 'undefined' ? camera : null;
+    if (!cvs || !scn || !cam || !window.THREE) return false;
+
+    const ray = new THREE.Raycaster();
+    const ptr = new THREE.Vector2();
+    let downX = 0, downY = 0, downTime = 0;
+
+    cvs.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      downTime = performance.now();
+    }, { passive: true });
+
+    cvs.addEventListener('pointerup', (e) => {
+      const moveDist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      const elapsed = performance.now() - downTime;
+      if (moveDist > 12 || elapsed > 400) return; // 滑動旋轉視角時不誤觸
+
+      const rect = cvs.getBoundingClientRect();
+      ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      ray.setFromCamera(ptr, cam);
+
+      const trainObj = scn.getObjectByName('christmasTrainSystem');
+      const ferrisObj = scn.getObjectByName('christmasFerrisWheel');
+
+      if (trainObj) {
+        const trainHits = ray.intersectObjects(trainObj.children, true);
+        if (trainHits.length > 0) {
+          playTrainWhistle();
+          spawnTrainSteamBurst(scn, trainHits[0].point);
+          return;
+        }
+      }
+
+      if (ferrisObj) {
+        const ferrisHits = ray.intersectObjects(ferrisObj.children, true);
+        if (ferrisHits.length > 0) {
+          playFireworkBoom();
+          spawnFerrisFireworks(scn, ferrisObj.position);
+          return;
+        }
+      }
+    }, { passive: true });
+
+    return true;
+  }
+
+  const hookTimer = setInterval(() => {
+    if (setupClickEggs()) clearInterval(hookTimer);
+  }, 200);
+})();
+</script>
+
+<script id="v43CarouselTreeEggAddon">
+(function() {
+  let egg27Ctx = null;
+  function getEgg27Audio() {
+    if (!egg27Ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) egg27Ctx = new AC();
+    }
+    if (egg27Ctx && egg27Ctx.state === 'suspended') egg27Ctx.resume().catch(() => {});
+    return egg27Ctx;
+  }
+
+  // 旋轉木馬歡樂八音盒琶音
+  function playCarouselChime() {
+    const ctx = getEgg27Audio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = now + i * 0.065;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.11, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.38);
+    });
+  }
+
+  // 聖誕樹神聖鐘聲與星光閃爍
+  function playTreeBellChime() {
+    const ctx = getEgg27Audio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const chords = [
+      { t: 0.0, freqs: [523.25, 659.25, 783.99] },
+      { t: 0.22, freqs: [587.33, 739.99, 880.0] },
+      { t: 0.44, freqs: [659.25, 783.99, 1046.5, 1318.5] }
+    ];
+    chords.forEach(c => {
+      c.freqs.forEach(freq => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + c.t);
+        gain.gain.setValueAtTime(0.001, now + c.t);
+        gain.gain.linearRampToValueAtTime(0.09, now + c.t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + c.t + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + c.t);
+        osc.stop(now + c.t + 0.58);
+      });
+    });
+  }
+
+  const sparkles27 = [];
+
+  // 旋轉木馬七彩旋轉星光噴泉
+  function spawnCarouselSparkles(scn, basePos) {
+    const colors = ['#f472b6', '#ffd166', '#38bdf8', '#a78bfa', '#34d399', '#ffffff'];
+    const geo = new THREE.OctahedronGeometry(0.28, 0);
+    for (let i = 0; i < 65; i++) {
+      const ang = (i / 65) * Math.PI * 6;
+      const spd = 2.8 + (i % 5) * 0.95;
+      const mat = new THREE.MeshBasicMaterial({
+        color: colors[i % colors.length],
+        transparent: true,
+        opacity: 1
+      });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(basePos.x, 8.2, basePos.z);
+      scn.add(m);
+      sparkles27.push({
+        mesh: m,
+        vel: new THREE.Vector3(Math.cos(ang) * spd, 5.5 + (i % 4) * 1.4, Math.sin(ang) * spd),
+        gravity: -5.4,
+        spin: 8,
+        life: -(i % 10) * 0.04,
+        maxLife: 1.55
+      });
+    }
+  }
+
+  // 聖誕樹黃金螺旋星塵＆樹頂大煙火
+  function spawnTreeMagicBurst(scn, treePos) {
+    const colors = ['#ffd166', '#fef08a', '#ff4d6d', '#34d399', '#ffffff'];
+    const geo = new THREE.OctahedronGeometry(0.30, 0);
+    // 1. 沿樹身向上盤旋的 60 顆金星
+    for (let i = 0; i < 60; i++) {
+      const ratio = i / 60;
+      const ang = ratio * Math.PI * 8;
+      const rad = (1 - ratio * 0.85) * 6.2;
+      const mat = new THREE.MeshBasicMaterial({
+        color: colors[i % colors.length],
+        transparent: true,
+        opacity: 1
+      });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(
+        treePos.x + Math.cos(ang) * rad,
+        2.5 + ratio * 16.5,
+        treePos.z + Math.sin(ang) * rad
+      );
+      scn.add(m);
+      sparkles27.push({
+        mesh: m,
+        vel: new THREE.Vector3(Math.cos(ang) * 2.2, 2.8 + ratio * 2.0, Math.sin(ang) * 2.2),
+        gravity: -1.8,
+        spin: 10,
+        life: -ratio * 0.35,
+        maxLife: 1.45
+      });
+    }
+    // 2. 樹頂紅色五角星上空炸開兩朵金紅大煙火
+    for (let b = 0; b < 2; b++) {
+      const topCenter = new THREE.Vector3(treePos.x + (b === 0 ? -1.5 : 1.5), 21.5 + b * 1.6, treePos.z);
+      for (let k = 0; k < 38; k++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const speed = 5.0 + Math.random() * 5.2;
+        const mat = new THREE.MeshBasicMaterial({
+          color: k % 2 === 0 ? '#ffd166' : '#ff4d6d',
+          transparent: true,
+          opacity: 1
+        });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.copy(topCenter);
+        scn.add(m);
+        sparkles27.push({
+          mesh: m,
+          vel: new THREE.Vector3(
+            Math.sin(phi) * Math.cos(theta) * speed,
+            Math.cos(phi) * speed + 1.8,
+            Math.sin(phi) * Math.sin(theta) * speed
+          ),
+          gravity: -5.8,
+          spin: 9,
+          life: -0.25 - b * 0.2,
+          maxLife: 1.55
+        });
+      }
+    }
+  }
+
+  let lastT27 = performance.now();
+  function animateEgg27(now) {
+    requestAnimationFrame(animateEgg27);
+    const dt = Math.min(0.05, (now - lastT27) * 0.001);
+    lastT27 = now;
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    if (!scn) return;
+
+    for (let i = sparkles27.length - 1; i >= 0; i--) {
+      const p = sparkles27[i];
+      p.life += dt;
+      if (p.life < 0) continue;
+      if (p.life >= p.maxLife) {
+        scn.remove(p.mesh);
+        p.mesh.material.dispose();
+        sparkles27.splice(i, 1);
+        continue;
+      }
+      p.vel.y += p.gravity * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.rotation.y += p.spin * dt;
+      p.mesh.rotation.x += p.spin * dt;
+      const ratio = 1 - p.life / p.maxLife;
+      p.mesh.scale.setScalar(Math.max(0.1, ratio * 1.2));
+      p.mesh.material.opacity = ratio;
+    }
+  }
+  requestAnimationFrame(animateEgg27);
+
+  function setupEgg27Clicks() {
+    const cvs = document.querySelector('canvas');
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    const cam = typeof camera !== 'undefined' ? camera : null;
+    if (!cvs || !scn || !cam || !window.THREE) return false;
+
+    const ray = new THREE.Raycaster();
+    const ptr = new THREE.Vector2();
+    let downX = 0, downY = 0, downTime = 0;
+
+    cvs.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      downTime = performance.now();
+    }, { passive: true });
+
+    cvs.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 12 || performance.now() - downTime > 400) return;
+
+      const rect = cvs.getBoundingClientRect();
+      ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      ray.setFromCamera(ptr, cam);
+
+      // 1. 偵測點擊右邊旋轉木馬
+      const carouselObj = scn.getObjectByName('christmasCarousel');
+      if (carouselObj) {
+        const cHits = ray.intersectObjects(carouselObj.children, true);
+        if (cHits.length > 0) {
+          playCarouselChime();
+          spawnCarouselSparkles(scn, carouselObj.position);
+          return;
+        }
+      }
+
+      // 2. 偵測點擊中央聖誕樹（包含樹身、彩球、樹頂紅星）
+      const tGroup = typeof treeGroup !== 'undefined' ? treeGroup : null;
+      if (tGroup) {
+        const tHits = ray.intersectObjects(tGroup.children, true);
+        if (tHits.length > 0) {
+          playTreeBellChime();
+          spawnTreeMagicBurst(scn, tGroup.position);
+          return;
+        }
+      }
+    }, { passive: true });
+
+    return true;
+  }
+
+  const timer27 = setInterval(() => {
+    if (setupEgg27Clicks()) clearInterval(timer27);
+  }, 200);
+})();
+</script>
+
+
+
+<script id="v43UniversalSleighFollow">
+(function() {
+  let ctx32 = null;
+  function getAudio32() {
+    if (!ctx32) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx32 = new AC();
+    }
+    if (ctx32 && ctx32.state === 'suspended') ctx32.resume().catch(() => {});
+    return ctx32;
+  }
+
+  function playSantaHoHoHo32() {
+    const ctx = getAudio32();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0.0, 0.20, 0.40].forEach((offset, idx) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      const baseF = idx === 2 ? 220 : 196;
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(baseF, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 0.78, now + offset + 0.14);
+      gain.gain.setValueAtTime(0.001, now + offset); gain.gain.linearRampToValueAtTime(0.11, now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.16);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(now + offset); osc.stop(now + offset + 0.18);
+    });
+    [1046.5, 1318.5, 1567.98, 2093.0, 2637.0].forEach((freq, i) => {
+      const sp = ctx.createOscillator(), sGain = ctx.createGain(), t = now + 0.12 + i * 0.07;
+      sp.type = 'sine'; sp.frequency.setValueAtTime(freq, t);
+      sGain.gain.setValueAtTime(0.09, t); sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      sp.connect(sGain); sGain.connect(ctx.destination); sp.start(t); sp.stop(t + 0.38);
+    });
+  }
+
+  const prevWorldMap = new WeakMap();
+  const movingSkyObjects = new Set();
+  const streamStars32 = [];
+  let showerTimer32 = 0;
+
+  function scanSkyMovers(scn) {
+    if (!scn) return;
+    scn.updateMatrixWorld(true);
+    const wp = new THREE.Vector3();
+    scn.traverse(obj => {
+      if (obj === scn) return;
+      obj.getWorldPosition(wp);
+      // 只要世界高度 y > 13.5 且位置會隨時間移動，就是天空飛行的馴鹿雪橇零件或群組！
+      if (wp.y > 13.5) {
+        const prev = prevWorldMap.get(obj);
+        if (!prev) {
+          prevWorldMap.set(obj, wp.clone());
+        } else {
+          const d = wp.distanceTo(prev);
+          prev.copy(wp);
+          if (d > 0.0005) {
+            movingSkyObjects.add(obj);
+          }
+        }
+      }
+    });
+  }
+
+  let prevSleighCenter33 = null;
+  let lastSleighDir33 = new THREE.Vector3(1, 0, 0);
+
+  function getActiveSleighTail(scn) {
+    let headCenter = null;
+    if (typeof santaSleighGroup !== 'undefined' && santaSleighGroup) {
+      const p = new THREE.Vector3();
+      santaSleighGroup.getWorldPosition(p);
+      if (p.y > 13.5) headCenter = p;
+    }
+    if (!headCenter) {
+      const sum = new THREE.Vector3();
+      let cnt = 0;
+      const wp = new THREE.Vector3();
+      movingSkyObjects.forEach(obj => {
+        if (obj.parent) {
+          obj.getWorldPosition(wp);
+          if (wp.y > 13.5) {
+            sum.add(wp);
+            cnt++;
+          }
+        }
+      });
+      if (cnt > 0) headCenter = sum.divideScalar(cnt);
+    }
+    if (!headCenter) return null;
+
+    if (prevSleighCenter33) {
+      const delta = new THREE.Vector3().subVectors(headCenter, prevSleighCenter33);
+      delta.y = 0;
+      if (delta.lengthSq() > 0.00001) {
+        lastSleighDir33.copy(delta).normalize();
+      }
+    }
+    prevSleighCenter33 = headCenter.clone();
+
+    // 往前進反方向退後 5.2 單位，剛好落在聖誕老公公雪橇車尾後方！
+    return headCenter.clone().addScaledVector(lastSleighDir33, -5.2);
+  }
+
+  function emitSleighTrail32(scn, centerPos, count) {
+    const geo = new THREE.OctahedronGeometry(0.36, 0);
+    const cols = ['#ffd166', '#fef08a', '#ff4d6d', '#34d399', '#38bdf8', '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        color: cols[Math.floor(Math.random() * cols.length)],
+        transparent: true,
+        opacity: 1
+      }));
+      m.position.set(
+        centerPos.x + (Math.random() - 0.5) * 3.6,
+        centerPos.y + (Math.random() - 0.5) * 1.6,
+        centerPos.z + (Math.random() - 0.5) * 3.6
+      );
+      scn.add(m);
+      streamStars32.push({
+        mesh: m,
+        vel: new THREE.Vector3(
+          (Math.random() - 0.5) * 4.8,
+          -2.4 - Math.random() * 4.6,
+          (Math.random() - 0.5) * 4.8
+        ),
+        spin: 10,
+        life: 0,
+        maxLife: 1.55 + Math.random() * 0.4
+      });
+    }
+  }
+
+  let lastT32 = performance.now();
+  function loop32(now) {
+    requestAnimationFrame(loop32);
+    const dt = Math.min(0.05, (now - lastT32) * 0.001);
+    lastT32 = now;
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    if (!scn) return;
+
+    scanSkyMovers(scn);
+
+    if (showerTimer32 > 0) {
+      showerTimer32 -= dt;
+      const cPos = getActiveSleighTail(scn);
+      if (cPos) emitSleighTrail32(scn, cPos, 3);
+    }
+
+    for (let i = streamStars32.length - 1; i >= 0; i--) {
+      const p = streamStars32[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        scn.remove(p.mesh);
+        p.mesh.material.dispose();
+        streamStars32.splice(i, 1);
+        continue;
+      }
+      p.vel.y -= 2.2 * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.rotation.y += p.spin * dt;
+      p.mesh.rotation.x += p.spin * dt;
+      const ratio = 1 - p.life / p.maxLife;
+      p.mesh.scale.setScalar(Math.max(0.1, ratio * 1.3));
+      p.mesh.material.opacity = ratio;
+    }
+  }
+  requestAnimationFrame(loop32);
+
+  function bindV32UniversalClick() {
+    const cvs = document.querySelector('canvas');
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    const cam = typeof camera !== 'undefined' ? camera : null;
+    if (!cvs || !scn || !cam || !window.THREE) return false;
+
+    let downX = 0, downY = 0, downT = 0;
+    window.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      downT = performance.now();
+    }, { passive: true, capture: true });
+
+    window.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 18 || performance.now() - downT > 500) return;
+
+      const rect = cvs.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
+
+      scanSkyMovers(scn);
+      const wp = new THREE.Vector3();
+      let minDist = Infinity;
+
+      movingSkyObjects.forEach(obj => {
+        if (!obj.parent) return;
+        obj.getWorldPosition(wp);
+        if (wp.y <= 13.5) return;
+        wp.project(cam);
+        if (wp.z < 1) {
+          const sx = (wp.x * 0.5 + 0.5) * rect.width + rect.left;
+          const sy = (-wp.y * 0.5 + 0.5) * rect.height + rect.top;
+          const d = Math.hypot(e.clientX - sx, e.clientY - sy);
+          if (d < minDist) minDist = d;
+        }
+      });
+
+      if (minDist <= 130) {
+        playSantaHoHoHo32();
+        showerTimer32 = 2.5;
+        const cPos = getActiveSleighTail(scn);
+        if (cPos) emitSleighTrail32(scn, cPos, 24);
+      }
+    }, { passive: true, capture: true });
+
+    return true;
+  }
+
+  const t32 = setInterval(() => {
+    if (bindV32UniversalClick()) clearInterval(t32);
+  }, 200);
+})();
+</script>
+
+<script id="v43DirectSleighTail">
+(function() {
+  let ctx35 = null;
+  function getAudio35() {
+    if (!ctx35) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx35 = new AC();
+    }
+    if (ctx35 && ctx35.state === 'suspended') ctx35.resume().catch(() => {});
+    return ctx35;
+  }
+
+  function playSantaHoHoHo35() {
+    const ctx = getAudio35();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0.0, 0.20, 0.40].forEach((offset, idx) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      const baseF = idx === 2 ? 220 : 196;
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(baseF, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 0.78, now + offset + 0.14);
+      gain.gain.setValueAtTime(0.001, now + offset); gain.gain.linearRampToValueAtTime(0.11, now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.16);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(now + offset); osc.stop(now + offset + 0.18);
+    });
+    [1046.5, 1318.5, 1567.98, 2093.0, 2637.0].forEach((freq, i) => {
+      const sp = ctx.createOscillator(), sGain = ctx.createGain(), t = now + 0.12 + i * 0.07;
+      sp.type = 'sine'; sp.frequency.setValueAtTime(freq, t);
+      sGain.gain.setValueAtTime(0.09, t); sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      sp.connect(sGain); sGain.connect(ctx.destination); sp.start(t); sp.stop(t + 0.38);
+    });
+  }
+
+  // 直接找出包含最多子零件且位在高空 (y > 13.5) 的雪橇總群組（雪橇＋馴鹿＋聖誕老人共十幾個網格，樹頂星星只有 1 個網格）
+  let sleighRoot35 = null;
+  function findSleighRoot(scn) {
+    if (sleighRoot35 && sleighRoot35.parent === scn) return sleighRoot35;
+    let maxChildren = 3;
+    const wp = new THREE.Vector3();
+    scn.updateMatrixWorld(true);
+    scn.children.forEach(ch => {
+      if (ch.type === 'Group') {
+        ch.getWorldPosition(wp);
+        if (wp.y > 13.5 && ch.children.length > maxChildren) {
+          maxChildren = ch.children.length;
+          sleighRoot35 = ch;
+        }
+      }
+    });
+    return sleighRoot35;
+  }
+
+  let prevTailWorld35 = null;
+  let heading35 = new THREE.Vector3(-1, 0, 0);
+  const stars35 = [];
+  let showerTimer35 = 0;
+
+  function getExactSleighTailPos(scn) {
+    const root = findSleighRoot(scn);
+    if (!root) return null;
+    root.updateMatrixWorld(true);
+
+    // 計算雪橇群組所有子零件的世界包圍盒中心，最精準代表雪橇本體位置
+    const box = new THREE.Box3().setFromObject(root);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+
+    if (prevTailWorld35) {
+      const mv = new THREE.Vector3().subVectors(center, prevTailWorld35);
+      mv.y = 0;
+      if (mv.lengthSq() > 0.000001) {
+        heading35.copy(mv).normalize();
+      }
+    }
+    prevTailWorld35 = center.clone();
+
+    // 往雪橇移動相反方向退後 4.2 單位，剛好落在聖誕老公公雪橇正後方！
+    return center.clone().addScaledVector(heading35, -4.2);
+  }
+
+  function emitStars35(scn, pos, count) {
+    const geo = new THREE.OctahedronGeometry(0.36, 0);
+    const cols = ['#ffd166', '#fef08a', '#ff4d6d', '#34d399', '#38bdf8', '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        color: cols[Math.floor(Math.random() * cols.length)],
+        transparent: true,
+        opacity: 1
+      }));
+      m.position.set(
+        pos.x + (Math.random() - 0.5) * 2.2,
+        pos.y + (Math.random() - 0.5) * 1.1,
+        pos.z + (Math.random() - 0.5) * 2.2
+      );
+      scn.add(m);
+      stars35.push({
+        mesh: m,
+        vel: new THREE.Vector3(
+          (Math.random() - 0.5) * 3.6,
+          -2.4 - Math.random() * 4.2,
+          (Math.random() - 0.5) * 3.6
+        ),
+        spin: 10,
+        life: 0,
+        maxLife: 1.55 + Math.random() * 0.4
+      });
+    }
+  }
+
+  let lastT35 = performance.now();
+  function loop35(now) {
+    requestAnimationFrame(loop35);
+    const dt = Math.min(0.05, (now - lastT35) * 0.001);
+    lastT35 = now;
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    if (!scn) return;
+
+    const tail = getExactSleighTailPos(scn);
+
+    if (showerTimer35 > 0 && tail) {
+      showerTimer35 -= dt;
+      emitStars35(scn, tail, 3);
+    }
+
+    for (let i = stars35.length - 1; i >= 0; i--) {
+      const p = stars35[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        scn.remove(p.mesh);
+        p.mesh.material.dispose();
+        stars35.splice(i, 1);
+        continue;
+      }
+      p.vel.y -= 2.2 * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.rotation.y += p.spin * dt;
+      p.mesh.rotation.x += p.spin * dt;
+      const ratio = 1 - p.life / p.maxLife;
+      p.mesh.scale.setScalar(Math.max(0.1, ratio * 1.3));
+      p.mesh.material.opacity = ratio;
+    }
+  }
+  requestAnimationFrame(loop35);
+
+  function bindV35Tap() {
+    const cvs = document.querySelector('canvas');
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    const cam = typeof camera !== 'undefined' ? camera : null;
+    if (!cvs || !scn || !cam || !window.THREE) return false;
+
+    let downX = 0, downY = 0, downT = 0;
+    window.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      downT = performance.now();
+    }, { passive: true, capture: true });
+
+    window.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 18 || performance.now() - downT > 500) return;
+      const rect = cvs.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
+
+      const root = findSleighRoot(scn);
+      if (!root) return;
+
+      root.updateMatrixWorld(true);
+      const wp = new THREE.Vector3();
+      let minDist = Infinity;
+      root.traverse(ch => {
+        if (ch.isMesh) {
+          ch.getWorldPosition(wp);
+          wp.project(cam);
+          if (wp.z < 1) {
+            const sx = (wp.x * 0.5 + 0.5) * rect.width + rect.left;
+            const sy = (-wp.y * 0.5 + 0.5) * rect.height + rect.top;
+            const d = Math.hypot(e.clientX - sx, e.clientY - sy);
+            if (d < minDist) minDist = d;
+          }
+        }
+      });
+
+      if (minDist <= 130) {
+        playSantaHoHoHo35();
+        showerTimer35 = 2.6;
+        const tail = getExactSleighTailPos(scn);
+        if (tail) emitStars35(scn, tail, 24);
+      }
+    }, { passive: true, capture: true });
+
+    return true;
+  }
+
+  const t35 = setInterval(() => {
+    if (bindV35Tap()) clearInterval(t35);
+  }, 200);
+})();
+</script>
+
+<script id="v43EasterEggHint">
+(function() {
+  function injectEggHint() {
+    const counter = document.getElementById('giftCounter');
+    if (!counter) return false;
+    const box = counter.closest('div');
+    if (!box) return false;
+    if (document.getElementById('eggHintLine')) return true;
+
+    const hint = document.createElement('div');
+    hint.id = 'eggHintLine';
+    hint.textContent = '✨ 彩蛋：點擊雪橇、摩天輪、木馬、火車、聖誕樹、雪人或小鹿有驚喜！';
+    hint.style.marginTop = '3px';
+    hint.style.fontSize = '10px';
+    hint.style.lineHeight = '1.35';
+    hint.style.color = '#fde68a';
+    hint.style.fontWeight = '600';
+    box.appendChild(hint);
+    return true;
+  }
+
+  const t36 = setInterval(() => {
+    if (injectEggHint()) clearInterval(t36);
+  }, 200);
+})();
+</script>
+
+<script id="v43IsolatedSleighTap">
+(function() {
+  let ctx38 = null;
+  function getAudio38() {
+    if (!ctx38) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx38 = new AC();
+    }
+    if (ctx38 && ctx38.state === 'suspended') ctx38.resume().catch(() => {});
+    return ctx38;
+  }
+
+  function playSantaHoHoHo38() {
+    const ctx = getAudio38();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0.0, 0.20, 0.40].forEach((offset, idx) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      const baseF = idx === 2 ? 220 : 196;
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(baseF, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 0.78, now + offset + 0.14);
+      gain.gain.setValueAtTime(0.001, now + offset); gain.gain.linearRampToValueAtTime(0.11, now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.16);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(now + offset); osc.stop(now + offset + 0.18);
+    });
+    [1046.5, 1318.5, 1567.98, 2093.0, 2637.0].forEach((freq, i) => {
+      const sp = ctx.createOscillator(), sGain = ctx.createGain(), t = now + 0.12 + i * 0.07;
+      sp.type = 'sine'; sp.frequency.setValueAtTime(freq, t);
+      sGain.gain.setValueAtTime(0.09, t); sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      sp.connect(sGain); sGain.connect(ctx.destination); sp.start(t); sp.stop(t + 0.38);
+    });
+  }
+
+  // 嚴格找出真正飛在高空 (y > 14) 的雪橇群組，並排除任何位於地面旋轉木馬 (x > 22, y < 12) 的群組
+  let skySleighRoot38 = null;
+  function getSkySleighOnly(scn) {
+    if (!scn) return null;
+    if (skySleighRoot38 && skySleighRoot38.parent === scn) {
+      const checkWp = new THREE.Vector3();
+      skySleighRoot38.getWorldPosition(checkWp);
+      if (checkWp.y > 14) return skySleighRoot38;
+    }
+    let bestScore = 0;
+    const wp = new THREE.Vector3();
+    scn.updateMatrixWorld(true);
+    scn.children.forEach(ch => {
+      if (ch.type === 'Group') {
+        ch.getWorldPosition(wp);
+        // 地面旋轉木馬中心在 y=0 附近、最高帳篷尖端也不超過 y=10.5；天空雪橇在 y=17~22！
+        if (wp.y > 14 && ch.children.length > 3) {
+          if (ch.children.length > bestScore) {
+            bestScore = ch.children.length;
+            skySleighRoot38 = ch;
+          }
+        }
+      }
+    });
+    return skySleighRoot38;
+  }
+
+  let prevCenter38 = null;
+  let heading38 = new THREE.Vector3(-1, 0, 0);
+  const stars38 = [];
+  let showerTimer38 = 0;
+
+  function getSleighTail38(scn) {
+    const root = getSkySleighOnly(scn);
+    if (!root) return null;
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+
+    if (center.y <= 13) return null;
+
+    if (prevCenter38) {
+      const mv = new THREE.Vector3().subVectors(center, prevCenter38);
+      mv.y = 0;
+      if (mv.lengthSq() > 0.000001) {
+        heading38.copy(mv).normalize();
+      }
+    }
+    prevCenter38 = center.clone();
+    return center.clone().addScaledVector(heading38, -4.2);
+  }
+
+  function emitStars38(scn, pos, count) {
+    const geo = new THREE.OctahedronGeometry(0.36, 0);
+    const cols = ['#ffd166', '#fef08a', '#ff4d6d', '#34d399', '#38bdf8', '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        color: cols[Math.floor(Math.random() * cols.length)],
+        transparent: true,
+        opacity: 1
+      }));
+      m.position.set(
+        pos.x + (Math.random() - 0.5) * 2.2,
+        pos.y + (Math.random() - 0.5) * 1.1,
+        pos.z + (Math.random() - 0.5) * 2.2
+      );
+      scn.add(m);
+      stars38.push({
+        mesh: m,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 3.6, -2.4 - Math.random() * 4.2, (Math.random() - 0.5) * 3.6),
+        spin: 10,
+        life: 0,
+        maxLife: 1.55 + Math.random() * 0.4
+      });
+    }
+  }
+
+  let lastT38 = performance.now();
+  function loop38(now) {
+    requestAnimationFrame(loop38);
+    const dt = Math.min(0.05, (now - lastT38) * 0.001);
+    lastT38 = now;
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    if (!scn) return;
+
+    const tail = getSleighTail38(scn);
+    if (showerTimer38 > 0 && tail) {
+      showerTimer38 -= dt;
+      emitStars38(scn, tail, 3);
+    }
+
+    for (let i = stars38.length - 1; i >= 0; i--) {
+      const p = stars38[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        scn.remove(p.mesh);
+        p.mesh.material.dispose();
+        stars38.splice(i, 1);
+        continue;
+      }
+      p.vel.y -= 2.2 * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.rotation.y += p.spin * dt;
+      p.mesh.rotation.x += p.spin * dt;
+      const ratio = 1 - p.life / p.maxLife;
+      p.mesh.scale.setScalar(Math.max(0.1, ratio * 1.3));
+      p.mesh.material.opacity = ratio;
+    }
+  }
+  requestAnimationFrame(loop38);
+
+  function bindV38IsolatedTap() {
+    const cvs = document.querySelector('canvas');
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    const cam = typeof camera !== 'undefined' ? camera : null;
+    if (!cvs || !scn || !cam || !window.THREE) return false;
+
+    const ray = new THREE.Raycaster();
+    const ptr = new THREE.Vector2();
+    let downX = 0, downY = 0, downT = 0;
+
+    window.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      downT = performance.now();
+    }, { passive: true, capture: true });
+
+    window.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 18 || performance.now() - downT > 500) return;
+      const rect = cvs.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
+
+      // 先檢查射線有沒有打到地面設施（如右邊旋轉木馬 x > 22），打到地面木馬就直接放行，絕不誤觸雪橇！
+      ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      ray.setFromCamera(ptr, cam);
+      const hits = ray.intersectObjects(scn.children, true);
+      if (hits.length > 0 && hits[0].point.y < 12) {
+        return;
+      }
+
+      const root = getSkySleighOnly(scn);
+      if (!root) return;
+
+      root.updateMatrixWorld(true);
+      const wp = new THREE.Vector3();
+      let minDist = Infinity;
+      root.traverse(ch => {
+        if (ch.isMesh) {
+          ch.getWorldPosition(wp);
+          if (wp.y > 14) {
+            wp.project(cam);
+            if (wp.z < 1) {
+              const sx = (wp.x * 0.5 + 0.5) * rect.width + rect.left;
+              const sy = (-wp.y * 0.5 + 0.5) * rect.height + rect.top;
+              const d = Math.hypot(e.clientX - sx, e.clientY - sy);
+              if (d < minDist) minDist = d;
+            }
+          }
+        }
+      });
+
+      // 把感應半徑從 130px 收斂到精準的 65px，只有真的點在天空雪橇上才會觸發！
+      if (minDist <= 65) {
+        playSantaHoHoHo38();
+        showerTimer38 = 2.6;
+        const tail = getSleighTail38(scn);
+        if (tail) emitStars38(scn, tail, 24);
+      }
+    }, { passive: true, capture: true });
+
+    return true;
+  }
+
+  const t38 = setInterval(() => {
+    if (bindV38IsolatedTap()) clearInterval(t38);
+  }, 200);
+})();
+</script>
+
+
+
+<script id="v43SnowmanReindeerExact">
+(function() {
+  let ctx42 = null;
+  function getAudio42() {
+    if (!ctx42) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx42 = new AC();
+    }
+    if (ctx42 && ctx42.state === 'suspended') ctx42.resume().catch(() => {});
+    return ctx42;
+  }
+
+  function playSnowmanGiggle42() {
+    const ctx = getAudio42();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [783.99, 987.77, 1174.66, 1567.98, 1318.5].forEach((freq, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), t = now + i * 0.055;
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t); gain.gain.linearRampToValueAtTime(0.14, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(t); osc.stop(t + 0.26);
+    });
+  }
+
+  function playReindeerBell42() {
+    const ctx = getAudio42();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [1318.5, 1760.0, 1318.5, 1975.5].forEach((freq, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), t = now + i * 0.075;
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t); gain.gain.linearRampToValueAtTime(0.15, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(t); osc.stop(t + 0.32);
+    });
+  }
+
+  let snowmanGroup42 = null;
+  let reindeerGroup42 = null;
+
+  function findSnowmanAndReindeer42(scn) {
+    if (!scn) return;
+    if (snowmanGroup42 && reindeerGroup42 && snowmanGroup42.parent && reindeerGroup42.parent) return;
+
+    scn.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+
+    // 掃描場景裡所有小尺寸獨立角色群組（高度 1.5 ~ 6.5 之間、寬度 < 5，直接排除 20 公尺高的聖誕樹與大紅毯！）
+    scn.traverse(grp => {
+      if (grp.type !== 'Group' || grp.children.length < 2) return;
+      box.setFromObject(grp);
+      box.getSize(size);
+      box.getCenter(center);
+
+      if (size.y < 1.5 || size.y > 6.5 || size.x > 5.0 || size.z > 5.0) return;
+      if (center.y < 0.3 || center.y > 4.0) return;
+      // 位於聖誕樹左右兩側（|x| 介於 3.2 ~ 13.5，|z| < 7.5）
+      if (Math.abs(center.z) > 7.5) return;
+
+      if (!snowmanGroup42 && center.x >= -13.5 && center.x <= -3.2) {
+        snowmanGroup42 = grp;
+      }
+      if (!reindeerGroup42 && center.x >= 3.2 && center.x <= 13.5) {
+        reindeerGroup42 = grp;
+      }
+    });
+  }
+
+  const stars42 = [];
+  const jumps42 = [];
+
+  function triggerSnowman42(scn, grp) {
+    playSnowmanGiggle42();
+    const box = new THREE.Box3().setFromObject(grp);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+
+    jumps42.push({ obj: grp, baseY: grp.position.y, t: 0, dur: 0.7, spin: true });
+    const geo = new THREE.OctahedronGeometry(0.28, 0);
+    const cols = ['#ffffff', '#bae6fd', '#e0f2fe', '#7dd3fc', '#38bdf8'];
+    for (let i = 0; i < 50; i++) {
+      const ang = Math.random() * Math.PI * 2, spd = 2.2 + Math.random() * 4.0;
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: 1 }));
+      m.position.set(center.x, box.max.y + 0.3, center.z);
+      scn.add(m);
+      stars42.push({ mesh: m, vel: new THREE.Vector3(Math.cos(ang) * spd, 4.8 + Math.random() * 3.8, Math.sin(ang) * spd), spin: 9, life: 0, maxLife: 1.45 });
+    }
+  }
+
+  function triggerReindeer42(scn, grp) {
+    playReindeerBell42();
+    const box = new THREE.Box3().setFromObject(grp);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+
+    jumps42.push({ obj: grp, baseY: grp.position.y, t: 0, dur: 0.65, spin: false });
+    const geo = new THREE.OctahedronGeometry(0.28, 0);
+    const cols = ['#ff4d6d', '#ffd166', '#fb7185', '#fef08a', '#ffffff'];
+    for (let i = 0; i < 52; i++) {
+      const ang = Math.random() * Math.PI * 2, spd = 2.3 + Math.random() * 4.0;
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: 1 }));
+      m.position.set(center.x, box.max.y + 0.2, center.z);
+      scn.add(m);
+      stars42.push({ mesh: m, vel: new THREE.Vector3(Math.cos(ang) * spd, 5.0 + Math.random() * 3.8, Math.sin(ang) * spd), spin: 10, life: 0, maxLife: 1.45 });
+    }
+  }
+
+  let lastT42 = performance.now();
+  function loop42(now) {
+    requestAnimationFrame(loop42);
+    const dt = Math.min(0.05, (now - lastT42) * 0.001);
+    lastT42 = now;
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    if (!scn) return;
+
+    findSnowmanAndReindeer42(scn);
+
+    for (let j = jumps42.length - 1; j >= 0; j--) {
+      const a = jumps42[j];
+      a.t += dt;
+      if (a.t >= a.dur) {
+        a.obj.position.y = a.baseY;
+        jumps42.splice(j, 1);
+      } else {
+        const p = a.t / a.dur;
+        a.obj.position.y = a.baseY + Math.sin(p * Math.PI) * 1.65;
+        if (a.spin) a.obj.rotation.y += dt * (Math.PI * 2 / a.dur);
+      }
+    }
+
+    for (let i = stars42.length - 1; i >= 0; i--) {
+      const p = stars42[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        scn.remove(p.mesh);
+        p.mesh.material.dispose();
+        stars42.splice(i, 1);
+        continue;
+      }
+      p.vel.y -= 6.5 * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.rotation.y += p.spin * dt;
+      p.mesh.rotation.x += p.spin * dt;
+      const ratio = 1 - p.life / p.maxLife;
+      p.mesh.scale.setScalar(Math.max(0.1, ratio * 1.3));
+      p.mesh.material.opacity = ratio;
+    }
+  }
+  requestAnimationFrame(loop42);
+
+  function bindV42Tap() {
+    const cvs = document.querySelector('canvas');
+    const scn = window._realScene || (typeof scene !== 'undefined' ? scene : null);
+    const cam = typeof camera !== 'undefined' ? camera : null;
+    if (!cvs || !scn || !cam || !window.THREE) return false;
+
+    const ray = new THREE.Raycaster();
+    const ptr = new THREE.Vector2();
+    let downX = 0, downY = 0, downT = 0;
+
+    window.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      downT = performance.now();
+    }, { passive: true, capture: true });
+
+    window.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 18 || performance.now() - downT > 500) return;
+      const rect = cvs.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
+
+      findSnowmanAndReindeer42(scn);
+
+      ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      ray.setFromCamera(ptr, cam);
+
+      // 1. 直接射線檢測雪人與小鹿的所有子網格
+      if (snowmanGroup42 && ray.intersectObjects(snowmanGroup42.children, true).length > 0) {
+        triggerSnowman42(scn, snowmanGroup42);
+        return;
+      }
+      if (reindeerGroup42 && ray.intersectObjects(reindeerGroup42.children, true).length > 0) {
+        triggerReindeer42(scn, reindeerGroup42);
+        return;
+      }
+
+      // 2. 寬鬆螢幕投影距離（55px 內，手機點小隻角色一按就中）
+      const center = new THREE.Vector3();
+      const box = new THREE.Box3();
+      if (snowmanGroup42) {
+        box.setFromObject(snowmanGroup42).getCenter(center);
+        center.project(cam);
+        if (center.z < 1) {
+          const sx = (center.x * 0.5 + 0.5) * rect.width + rect.left;
+          const sy = (-center.y * 0.5 + 0.5) * rect.height + rect.top;
+          if (Math.hypot(e.clientX - sx, e.clientY - sy) <= 55) {
+            triggerSnowman42(scn, snowmanGroup42);
+            return;
+          }
+        }
+      }
+      if (reindeerGroup42) {
+        box.setFromObject(reindeerGroup42).getCenter(center);
+        center.project(cam);
+        if (center.z < 1) {
+          const sx = (center.x * 0.5 + 0.5) * rect.width + rect.left;
+          const sy = (-center.y * 0.5 + 0.5) * rect.height + rect.top;
+          if (Math.hypot(e.clientX - sx, e.clientY - sy) <= 55) {
+            triggerReindeer42(scn, reindeerGroup42);
+            return;
+          }
+        }
+      }
+    }, { passive: true, capture: true });
+
+    return true;
+  }
+
+  const t42 = setInterval(() => {
+    if (bindV42Tap()) clearInterval(t42);
+  }, 200);
+})();
+</script>
+
+<script id="v43FinalEggHint">
+(function() {
+  function keepEggHintAlwaysVisible() {
+    if (document.getElementById('eggHintLine43')) return;
+    const all = document.querySelectorAll('div, p, span');
+    let targetLine = null;
+    for (let i = 0; i < all.length; i++) {
+      const el = all[i];
+      if (el.children.length === 0 && el.textContent && el.textContent.includes('左下搖桿')) {
+        targetLine = el;
+        break;
+      }
+    }
+    if (!targetLine || !targetLine.parentElement) return;
+
+    const hint = document.createElement('div');
+    hint.id = 'eggHintLine43';
+    hint.textContent = '✨ 彩蛋：點擊雪橇、摩天輪、木馬、火車、聖誕樹、雪人或小鹿有驚喜！';
+    hint.style.marginTop = '3px';
+    hint.style.fontSize = '10px';
+    hint.style.lineHeight = '1.35';
+    hint.style.color = '#fde68a';
+    hint.style.fontWeight = '600';
+    targetLine.parentElement.appendChild(hint);
+  }
+
+  keepEggHintAlwaysVisible();
+  setInterval(keepEggHintAlwaysVisible, 350);
+})();
+</script>
+</body>
+</html>
