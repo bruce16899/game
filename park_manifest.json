@@ -1,0 +1,19 @@
+{
+  "name": "3D 夢幻遊樂園大亨",
+  "short_name": "夢幻遊樂園",
+  "description": "打造專屬你的3D夢幻遊樂園！建造摩天輪、雲霄飛車、夢幻城堡與皇家慶典煙火大舞台。",
+  "start_url": "./park.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0f172a",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "./app_icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
