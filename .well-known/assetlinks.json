@@ -1,8 +1,22 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "io.github.bruce16899.twa.adult",
-        "sha256_cert_fingerprints": ["7B:C1:52:75:87:F1:E2:E4:0D:26:0D:17:E6:53:03:07:E0:A6:85:9B:3A:2A:79:F5:55:B5:51:A3:F8:B8:18:C3"]
-      }
-    }]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.bruce16899.twa.adult",
+      "sha256_cert_fingerprints": [
+        "78:C1:52:75:87:F1:E2:E4:00:26:00:17:E6:53:03:07:E0:A6:85:9B:3A:2A:79:F5:55:B5:51:A3:FB:7B:F6:A6"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.bruce16899.dreampark",
+      "sha256_cert_fingerprints": [
+        "B7:77:83:A6:E9:D8:1A:32:A3:AA:88:A1:DF:FF:68:B0:59:60:D9:74:17:60:26:C7:8B:BB:99:15:A3:CF:69:47"
+      ]
+    }
+  }
+]
