@@ -12966,5 +12966,94 @@ setInterval(fixAllForestUpgradesV32, 300);
   requestAnimationFrame(renderPirateFullOverlayV252);
 })();
 </script>
+
+<script id="v253-real-buy-buttons">
+(function addRealPurchaseButtonsV253() {
+  function triggerGooglePlayBuy(sku, label) {
+    if (window.AndroidBilling && typeof window.AndroidBilling.purchase === "function") {
+      window.AndroidBilling.purchase(sku);
+      return;
+    }
+    if (typeof showToast === "function") {
+      showToast("💳 正式上架 Google Play 後將開啟 " + label + " 付款視窗！");
+    }
+  }
+  function ensureButtons() {
+    var fStatus = document.getElementById("forestStatusAreaV162");
+    if (fStatus && !document.getElementById("btnRealBuyForestV253")) {
+      var fWrap = document.createElement("div");
+      fWrap.id = "forestBuyWrapV253";
+      fWrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:10px 0;";
+      fWrap.innerHTML = "<button type='button' id='btnRealBuyForestV253' style='background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;border-radius:14px;padding:11px 16px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(245,158,11,0.45);width:100%;'>💳 NT$ 30 購買森林秘境擴充包（Google Play）</button>";
+      fStatus.parentNode.insertBefore(fWrap, fStatus.nextSibling);
+      document.getElementById("btnRealBuyForestV253").addEventListener("click", function(ev) {
+        ev.stopPropagation();
+        triggerGooglePlayBuy("dream_park_forest_pack", "NT$ 30 森林秘境擴充包");
+      });
+    }
+    var fWrapEl = document.getElementById("forestBuyWrapV253");
+    if (fWrapEl) {
+      var fUnlocked = false;
+      try { fUnlocked = localStorage.getItem("dreamParkForestPackV150") === "1"; } catch (e) {}
+      fWrapEl.style.display = fUnlocked ? "none" : "flex";
+    }
+    var tStatus = document.getElementById("highCostTrainStatusV162");
+    if (tStatus && !document.getElementById("btnRealBuyTrainV253")) {
+      var tWrap = document.createElement("div");
+      tWrap.id = "trainBuyWrapV253";
+      tWrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:10px 0;";
+      tWrap.innerHTML = "<button type='button' id='btnRealBuyTrainV253' style='background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;border-radius:14px;padding:11px 16px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(245,158,11,0.45);width:100%;'>💳 NT$ 50 購買旗艦設施＆小火車包（Google Play）</button>";
+      tStatus.parentNode.insertBefore(tWrap, tStatus.nextSibling);
+      document.getElementById("btnRealBuyTrainV253").addEventListener("click", function(ev) {
+        ev.stopPropagation();
+        triggerGooglePlayBuy("dream_park_train_pack", "NT$ 50 旗艦設施＆小火車包");
+      });
+    }
+    var tWrapEl = document.getElementById("trainBuyWrapV253");
+    if (tWrapEl) {
+      var tUnlocked = false;
+      try { tUnlocked = localStorage.getItem("dreamParkHighCostTrainPackV159") === "1"; } catch (e) {}
+      tWrapEl.style.display = tUnlocked ? "none" : "flex";
+    }
+  }
+  setInterval(ensureButtons, 250);
+})();
+</script>
+
+<script id="v254-locked-notice-boxes">
+(function addLockedNoticeBoxesV254() {
+  function ensureNotices() {
+    var vipLocked = document.getElementById("vipLockedBtnsV135");
+    if (vipLocked) {
+      var vipOk = false;
+      try { vipOk = localStorage.getItem("dreamParkVipPassV135") === "1"; } catch (e) {}
+      var vipNotice = document.getElementById("vipLockedNoticeV254");
+      if (!vipNotice) {
+        vipNotice = document.createElement("div");
+        vipNotice.id = "vipLockedNoticeV254";
+        vipNotice.style.cssText = "background:rgba(245,158,11,0.22);border:1.5px solid #fbbf24;border-radius:12px;padding:9px 12px;margin-bottom:10px;color:#fde047;font-weight:800;font-size:13px;line-height:1.5;text-align:center;";
+        vipNotice.textContent = "🔒 尚未解鎖：購買後即可開啟皇家慶典煙火大舞台與皇家榮耀殿堂！";
+        vipLocked.parentNode.insertBefore(vipNotice, vipLocked);
+      }
+      vipNotice.style.display = vipOk ? "none" : "block";
+    }
+    var seasonLocked = document.getElementById("seasonLockedBtnsV235");
+    if (seasonLocked) {
+      var seasonOk = false;
+      try { seasonOk = localStorage.getItem("dreamParkSeasonPackV235") === "1"; } catch (e) {}
+      var seasonNotice = document.getElementById("seasonLockedNoticeV254");
+      if (!seasonNotice) {
+        seasonNotice = document.createElement("div");
+        seasonNotice.id = "seasonLockedNoticeV254";
+        seasonNotice.style.cssText = "background:rgba(245,158,11,0.22);border:1.5px solid #fbbf24;border-radius:12px;padding:9px 12px;margin-bottom:10px;color:#fde047;font-weight:800;font-size:13px;line-height:1.5;text-align:center;";
+        seasonNotice.textContent = "🔒 尚未解鎖：購買後即可用園內金幣收藏並隨時切換 6 大夢幻季節風景！";
+        seasonLocked.parentNode.insertBefore(seasonNotice, seasonLocked);
+      }
+      seasonNotice.style.display = seasonOk ? "none" : "block";
+    }
+  }
+  setInterval(ensureNotices, 250);
+})();
+</script>
 </body>
 </html>
