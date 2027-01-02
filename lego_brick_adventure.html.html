@@ -1,0 +1,2740 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>樂高積木組裝大冒險</title>
+   
+<style>
+ #levelMenu {
+      align-items: flex-start !important;
+      overflow-y: auto !important;
+      padding-top: 24px !important;
+      padding-bottom: 36px !important;
+    }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, #1a2a4a 0%, #2b4c7e 60%, #e6edf5 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+    touch-action: none;
+  }
+  #gameCanvas { display: block; width: 100%; height: 100%; }
+  #topHud {
+    position: absolute; top: 12px; left: 16px; right: 256px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px; z-index: 10; pointer-events: none;
+  }
+  .badge {
+    background: rgba(255,255,255,0.92); border: 3px solid #222; border-radius: 16px;
+    padding: 8px 14px; font-weight: 800; font-size: 16px; color: #1a1a1a;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.25); pointer-events: auto;
+  }
+  .btn { cursor: pointer; background: #ffcc00; transition: transform 0.1s; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+  #saveBadge {
+    background: #e8f5e9; border-color: #2e7d32; color: #1b5e20; font-size: 13px; padding: 6px 11px;
+  }
+  #previewBox {
+    position: absolute; top: 12px; right: 16px; width: 225px; height: 260px;
+    background: rgba(255,255,255,0.95); border: 3px solid #222; border-radius: 18px;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.28); z-index: 12; display: flex; flex-direction: column; overflow: hidden;
+  }
+  #previewHeader {
+    background: #ff5722; color: #fff; font-weight: 800; font-size: 14px; padding: 6px 8px;
+    border-bottom: 2px solid #222; display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  }
+  #previewHeader span { flex: 1; text-align: center; }
+  #togglePreviewBtn, #menuBtn {
+    background: #fff; color: #222; border: 1.5px solid #222; border-radius: 8px;
+    font-size: 12px; font-weight: 800; padding: 2px 8px; cursor: pointer; flex: 0 0 auto;
+  }
+  #previewCanvas { width: 100%; flex: 1; display: block; cursor: grab; touch-action: none; }
+  #previewCanvas:active { cursor: grabbing; }
+  #previewHint {
+    font-size: 11.5px; font-weight: 700; color: #444; text-align: center;
+    padding: 4px 2px 5px; background: #f4f6f9; border-top: 1px solid #ddd;
+  }
+  #previewBox.minimized { height: 38px; }
+  #previewBox.minimized #previewCanvas, #previewBox.minimized #previewHint { display: none; }
+
+  @media (max-width: 768px) {
+    #topHud { right: 195px; gap: 6px; }
+    .badge { font-size: 13px; padding: 6px 10px; }
+    #previewBox { width: 175px; height: 215px; right: 10px; }
+    #previewHeader { font-size: 12px; }
+    #togglePreviewBtn, #menuBtn { font-size: 11px; padding: 2px 6px; }
+  }
+
+  #trayContainer {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 118px;
+    background: rgba(20,30,48,0.88); border-top: 3px solid #ffcc00;
+    display: flex; align-items: center; padding: 8px 12px; gap: 10px;
+    overflow-x: auto; overflow-y: hidden; z-index: 15; touch-action: pan-x;
+  }
+  .tray-item {
+    flex: 0 0 auto; width: 84px; height: 94px; background: #fff; border: 3px solid #333;
+    border-radius: 14px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; cursor: pointer; box-shadow: 0 4px 0 #111;
+    transition: transform 0.12s, border-color 0.12s; position: relative;
+  }
+  .tray-item.selected {
+    border-color: #ff3b30; background: #fff8d6; transform: translateY(-6px) scale(1.06);
+    box-shadow: 0 8px 0 #ff3b30;
+  }
+  .count-badge {
+    position: absolute; top: -6px; right: -6px; background: #ff3b30; color: #fff;
+    border: 2px solid #fff; border-radius: 12px; padding: 1px 6px; font-size: 12px;
+    font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.35); pointer-events: none;
+  }
+  .tray-item canvas { width: 58px; height: 54px; pointer-events: none; }
+  .tray-label { font-size: 12px; font-weight: 800; color: #222; margin-top: 2px; text-align: center; }
+  #toast {
+    position: absolute; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.82); color: #fff; padding: 8px 18px; border-radius: 20px;
+    font-size: 15px; font-weight: 700; z-index: 20; pointer-events: none; opacity: 0;
+    transition: opacity 0.25s; white-space: nowrap;
+  }
+  #winBanner {
+    position: absolute; bottom: 132px; left: 50%; transform: translateX(-50%);
+    width: 90%; max-width: 360px;
+    background: rgba(255,255,255,0.95); border: 4px solid #ff9800; border-radius: 22px;
+    padding: 14px 18px; text-align: center; box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+    z-index: 30; display: none;
+  }
+  #winBanner h2 { margin: 0 0 6px; font-size: 22px; color: #e65100; }
+  #winBanner p { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #333; }
+  .win-btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #winBanner button {
+    background: #4caf50; color: #fff; border: 2.5px solid #1b5e20; border-radius: 13px;
+    padding: 8px 14px; font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+
+  body.menu-mode #topHud,
+  body.menu-mode #previewBox,
+  body.menu-mode #trayContainer,
+  body.menu-mode #winBanner,
+  body.menu-mode #toast { display: none !important; }
+  body.menu-mode #gameCanvas { pointer-events: none; }
+
+  #levelMenu {
+    position: absolute; inset: 0; z-index: 40;
+    display: none; align-items: center; justify-content: center;
+    padding: 18px 14px; overflow: auto;
+  }
+  body.menu-mode #levelMenu { display: flex; }
+  .menu-panel {
+    width: min(480px, 100%);
+    background: rgba(255,255,255,0.97);
+    border: 4px solid #222; border-radius: 28px;
+    padding: 22px 18px 10px;
+    box-shadow: 0 12px 0 rgba(0,0,0,0.28);
+  }
+  .menu-panel h1 { margin: 0 0 6px; font-size: 26px; text-align: center; color: #e65100; }
+  .menu-sub { margin: 0 0 16px; text-align: center; font-weight: 800; color: #333; font-size: 14px; }
+  .level-card {
+    width: 100%; text-align: left; cursor: pointer; font-family: inherit;
+    background: #fff; border: 3px solid #222; border-radius: 18px;
+    padding: 14px 16px; margin: 0 0 12px;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.25);
+  }
+  .level-card:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.25); }
+  .level-card h3 { margin: 0 0 4px; font-size: 18px; color: #1a1a1a; }
+  .level-card p { margin: 0; font-size: 13px; font-weight: 700; color: #455a64; }
+  .lv-status {
+    display: inline-block; margin-top: 8px; background: #fff3c4;
+    border: 2px solid #222; border-radius: 999px; padding: 2px 8px;
+    font-size: 12px; font-weight: 800; color: #1a1a1a;
+  }
+    .level-card.locked { background: linear-gradient(135deg, #f3e5f5 0%, #e8eaf6 100%); border-color: #4a148c; }
+  .level-card.locked h3 { color: #4a148c; }
+  .level-card.locked .lv-status { background: #ffd54f; border-color: #4a148c; color: #4a148c; }
+  .level-card.unlocked-vip { background: linear-gradient(135deg, #e0f7fa 0%, #fffde7 100%); border-color: #0277bd; }
+  .level-card.unlocked-vip .lv-status { background: #b3e5fc; border-color: #01579b; color: #01579b; }
+  #relockTestBtn {
+    display: none; width: 100%; margin: -4px 0 12px; padding: 7px 12px;
+    background: #eceff1; color: #455a64; border: 2px dashed #78909c; border-radius: 12px;
+    font-size: 12.5px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  #relockTestBtn:active { transform: translateY(2px); }
+
+  #paywall {
+    position: absolute; inset: 0; z-index: 60; display: none;
+    align-items: center; justify-content: center; padding: 18px;
+    background: rgba(10,18,36,0.68); backdrop-filter: blur(4px);
+  }
+  #paywall.show { display: flex; }
+  .pay-card {
+    width: min(430px, 100%); background: #fff; border: 4px solid #222; border-radius: 26px;
+    padding: 22px 20px; text-align: center; box-shadow: 0 14px 0 rgba(0,0,0,0.35);
+  }
+  .pay-badge {
+    display: inline-block; background: #f3e5f5; color: #6a1b9a; border: 2px solid #6a1b9a;
+    border-radius: 999px; padding: 3px 12px; font-size: 12px; font-weight: 900; margin-bottom: 8px;
+  }
+  .pay-card h2 { margin: 0 0 8px; font-size: 23px; color: #1a237e; }
+  .pay-card p { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #37474f; line-height: 1.5; }
+  .pay-features {
+    background: #f8f9fa; border: 2px dashed #b0bec5; border-radius: 16px;
+    padding: 10px 14px; margin-bottom: 14px; text-align: left; font-size: 13px; font-weight: 800; color: #263238;
+  }
+  .pay-features div { margin: 4px 0; }
+  .pay-price-box {
+    background: #fff8e1; border: 2.5px solid #ff8f00; border-radius: 14px;
+    padding: 8px; margin-bottom: 14px; font-weight: 900; color: #e65100; font-size: 18px;
+  }
+  .pay-price-box small { display: block; font-size: 11.5px; color: #6d4c41; font-weight: 700; }
+  .pay-btn-row { display: flex; flex-direction: column; gap: 8px; }
+  #unlockBuyBtn {
+    background: linear-gradient(180deg, #ffca28 0%, #ff9800 100%); color: #1a1a1a;
+    border: 3px solid #222; border-radius: 15px; padding: 11px 18px;
+    font-size: 17px; font-weight: 900; cursor: pointer; font-family: inherit;
+    box-shadow: 0 4px 0 #222;
+  }
+  #unlockBuyBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #222; }
+  #paywallClose {
+    background: #eceff1; color: #455a64; border: 2px solid #90a4ae; border-radius: 13px;
+    padding: 7px 16px; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .pay-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; text-align: left; }
+  .pay-opt-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #f8f9fa; border: 2.5px solid #455a64; border-radius: 15px;
+    padding: 10px 12px; cursor: pointer; font-family: inherit; transition: transform 0.1s;
+  }
+  .pay-opt-card:active { transform: translateY(2px); }
+  .pay-opt-card.unlocked { background: #e0f7fa; border-color: #0277bd; }
+  .pay-opt-info h4 { margin: 0 0 2px; font-size: 15px; color: #1a237e; }
+  .pay-opt-info span { font-size: 12px; font-weight: 700; color: #546e7a; display: block; }
+  .pay-opt-btn {
+    flex: 0 0 auto; background: linear-gradient(180deg, #ffca28 0%, #ff9800 100%);
+    color: #1a1a1a; border: 2px solid #222; border-radius: 11px;
+    padding: 6px 11px; font-size: 13px; font-weight: 900; white-space: nowrap;
+  }
+  .pay-opt-card.unlocked .pay-opt-btn { background: #4caf50; color: #fff; border-color: #1b5e20; }
+
+#paywallLv7 .pay-card{padding:12px 16px !important}#paywallLv7 .pay-badge{margin-bottom:4px !important;padding:2px 10px !important}#paywallLv7 h2{font-size:19px !important;margin-bottom:4px !important}#paywallLv7 p{font-size:12.5px !important;margin-bottom:6px !important}#paywallLv7 #packBanner7{padding:6px 8px !important;margin-bottom:8px !important}#paywallLv7 .pay-options{gap:6px !important;margin-bottom:8px !important}#paywallLv7 .pay-opt-card{padding:7px 10px !important}#paywallLv7 .pay-opt-info h4{font-size:14px !important;margin-bottom:1px !important}#paywallLv7 .pay-opt-info span{font-size:11.5px !important;line-height:1.3 !important}</style>
+<style>#relockTestBtn{display:none!important}</style>
+</head>
+<body class="menu-mode">
+<canvas id="gameCanvas"></canvas>
+<div id="topHud">
+  <div class="badge" id="progressBadge">進度：0 / 20 顆</div>
+  <div class="badge" id="layerBadge">目前第 1 層</div>
+  <div class="badge btn" id="resetBtn">🔄 重新開始</div>
+  <div class="badge" id="saveBadge">💾 已自動存檔</div>
+</div>
+<div id="previewBox">
+  <div id="previewHeader">
+    <button id="menuBtn" type="button">選單</button>
+    <span>3D 完成圖</span>
+    <button id="togglePreviewBtn" type="button">收合</button>
+  </div>
+  <canvas id="previewCanvas" width="225" height="195"></canvas>
+  <div id="previewHint">👆 拖曳旋轉・🤏 滾輪/兩指縮放</div>
+</div>
+<div id="toast">請先選取下方積木，再對照完成圖點擊位置！</div>
+<div id="winBanner">
+  <h2>🤖 變形金剛組裝完成！</h2>
+  <p>太厲害了！20 顆積木全部拼好！</p>
+  <div class="win-btn-row">
+    <button id="transformReplayBtn" type="button">💃 再跳一次舞</button>
+    <button id="playAgainBtn" type="button" style="background:#2196f3;border-color:#0d47a1;">🧱 再玩一次</button>
+    <button id="nextLevelBtn" type="button" style="background:#ff9800;border-color:#e65100;">➡️ 下一關</button>
+  </div>
+</div>
+<div id="trayContainer"></div>
+
+<div id="levelMenu">
+  <div class="menu-panel">
+    <h1>樂高積木組裝大冒險</h1>
+    <p class="menu-sub">先選一關，再由下往上把積木拼上去！</p>
+    <button class="level-card" type="button" data-level="1">
+      <h3>【第 1 關：變形金剛（免費）】</h3>
+      <p>20 顆積木拼出機器人。完成後有熱舞慶祝。</p>
+      <span class="lv-status" id="lv1Status">免費</span>
+    </button>
+    <button class="level-card" type="button" data-level="2">
+      <h3>【第 2 關：機械暴龍（免費）】</h3>
+      <p>粗壯後腿、恐龍身體、長尾巴、小前爪，還有可張合的大頭。完成後會張嘴吼叫、擺尾。</p>
+      <span class="lv-status" id="lv2Status">免費</span>
+    </button>
+            <button class="level-card locked" id="lv3Card" type="button" data-level="3">
+      <h3>👑【第 3 關：史詩付費精選包（3 款造型任選）】</h3>
+      <p>內含「超級戰艦」、「奇幻魔法城堡」、「星際海盜戰船」三大 22 顆積木藍圖，單關禮包 NT$ 30 一次解鎖全 3 款！</p>
+      <span class="lv-status" id="lv3Status">🔒 點擊挑選造型解鎖（0 / 3 已解鎖）</span>
+    </button>
+
+     <button class="level-card locked" id="lv4Card" type="button" data-level="4">
+
+      <h3>🏆【第 4 關：傳奇大師精選包（3 款高難度造型）】</h3>
+      <p>挑戰 26 顆以上超複雜多層結構！內含三款史詩級豪華藍圖，單關禮包 NT$ 30 一次解鎖全 3 款！</p>
+      <span class="lv-status" id="lv4Status">🔒 點擊挑選大師造型解鎖（0 / 3 已解鎖）</span>
+    </button>
+    <button class="level-card locked" id="lv5Card" type="button" data-level="5" style="border-color:#d81b60;">
+      <h3 style="color:#ad1457;">🌌【第 5 關：神話宇宙精選包（3 款終極造型）】</h3>
+      <p>終極挑戰 30 顆積木・8 層超巨型立體結構！內含三款神話級夢幻藍圖，單關禮包 NT$ 30 一次解鎖全 3 款！</p>
+      <span class="lv-status" id="lv5Status">🔒 點擊挑選神話造型解鎖（0 / 3 已解鎖）</span>
+    </button>
+<!-- LV6_CARD_START -->
+    <button class="level-card locked" id="lv6Card" type="button" data-level="6" style="border-color:#00796b;">
+      <h3 style="color:#00695c;">🚁【第 6 關：王牌交通載具精選包（3 款造型）】</h3>
+      <p>王牌挑戰 34 顆積木・8 層超精密機械載具！內含「雷霆武裝直升機」、「極速超跑概念車」等三大載具，單關禮包 NT$ 30 一次解鎖全 3 款！</p>
+      <span class="lv-status" id="lv6Status">🔒 點擊挑選載具造型解鎖（0 / 3 已解鎖）</span>
+    </button>
+<!-- LV6_CARD_END -->
+    <button class="level-card locked" id="lv7Card" type="button" data-level="7" style="border-color:#e65100;background:linear-gradient(135deg,#fff3e0 0%,#ffe0b2 100%);">
+      <h3 style="color:#bf360c;">🦖【第 7 關：遠古巨獸恐龍精選包（3 款造型）】</h3>
+      <p>史前挑戰 38 顆積木・9 層巨獸骨架！內含「雷霆劍龍」、「長頸雲端腕龍」、「鋼鐵重裝三角龍」，單關禮包 NT$ 30 一次解鎖全 3 款！</p>
+      <span class="lv-status" id="lv7Status">🔒 NT$ 30 禮包解鎖全 3 款造型</span>
+    </button>
+    <button id="relockTestBtn" type="button">🔄 測試用：重置第 3、4、5、6 關所有解鎖狀態與進度</button>
+
+  </div>
+</div>
+
+<div id="paywall">
+  <div class="pay-card">
+    <div class="pay-badge">👑 第 3 關・三大 22 顆積木造型任選</div>
+    <h2>選擇你要解鎖或遊玩的造型</h2>
+    <p>每款皆為 22 顆精選立體積木，購買「單關超值禮包 NT$ 30」，即可一次永久解鎖本關全部 3 款造型！</p>
+    <div class="pay-options">
+      <div class="pay-opt-card" id="optCard_3" data-sub="3">
+        <div class="pay-opt-info">
+          <h4>🚀 合體超級戰艦 / 太空梭</h4>
+          <span>22 顆積木・三引擎噴嘴＋雙翼雷射＋升空秀</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_3" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+      <div class="pay-opt-card" id="optCard_4" data-sub="4">
+        <div class="pay-opt-info">
+          <h4>🏰 奇幻魔法城堡</h4>
+          <span>22 顆積木・雙守護塔樓＋城門吊橋＋皇冠主堡</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_4" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+      <div class="pay-opt-card" id="optCard_5" data-sub="5">
+        <div class="pay-opt-info">
+          <h4>🏴‍☠️ 星際海盜戰船</h4>
+          <span>22 顆積木・黃金船首像＋巨型風帆＋海盜旗幟</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_5" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+    </div>
+    <div class="pay-btn-row">
+      <button id="paywallClose" type="button">返回關卡選單</button>
+    </div>
+  </div>
+</div>
+
+<div id="paywallLv4" style="position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,18,36,0.68);backdrop-filter:blur(4px);">
+  <div class="pay-card">
+    <div class="pay-badge" style="background:#fff3e0;color:#e65100;border-color:#e65100;">🏆 第 4 關・三大傳奇大師造型任選</div>
+    <h2>選擇你要解鎖的大師造型</h2>
+    <p>每款皆為 26 顆以上高難度立體積木，購買「單關超值禮包 NT$ 30」，即可一次永久解鎖本關全部 3 款造型！</p>
+    <div class="pay-options">
+      <div class="pay-opt-card" id="optCard_6" data-sub="6">
+        <div class="pay-opt-info">
+          <h4>🐉 機械烈焰巨龍（26 顆）</h4>
+          <span>雙翼展翅＋尖刺長尾＋噴火巨口</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_6" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+      <div class="pay-opt-card" id="optCard_7" data-sub="7">
+        <div class="pay-opt-info">
+          <h4>🚄 未來磁浮新幹線（26 顆）</h4>
+          <span>雙節流線車廂＋高架軌道＋光速推進</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_7" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+      <div class="pay-opt-card" id="optCard_8" data-sub="8">
+        <div class="pay-opt-info">
+          <h4>⛩️ 雲端天空神殿（26 顆）</h4>
+          <span>多層飛簷屋頂＋黃金結界＋浮空神光</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_8" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+    </div>
+    <div class="pay-btn-row">
+      <button id="paywallLv4Close" type="button" style="background:#eceff1;color:#455a64;border:2px solid #90a4ae;border-radius:13px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;">返回關卡選單</button>
+    </div>
+  </div>
+</div>
+
+<div id="paywallLv4" style="position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,18,36,0.68);backdrop-filter:blur(4px);">
+  <div class="pay-card">
+    <div class="pay-badge" style="background:#fff3e0;color:#e65100;border-color:#e65100;">🏆 第 4 關・三大傳奇大師造型任選</div>
+    <h2>選擇你要解鎖的大師造型</h2>
+    <p>每款皆為 26 顆高難度立體積木，購買「單關超值禮包 NT$ 30」，即可一次永久解鎖本關全部 3 款造型！</p>
+    <div class="pay-options">
+      <div class="pay-opt-card" id="optCard_6" data-sub="6">
+        <div class="pay-opt-info">
+          <h4>🐉 機械烈焰巨龍（26 顆）</h4>
+          <span>雙翼展翅＋尖刺長尾＋噴火巨口</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_6" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+      <div class="pay-opt-card" id="optCard_7" data-sub="7">
+        <div class="pay-opt-info">
+          <h4>🚄 未來磁浮新幹線（26 顆）</h4>
+          <span>雙節流線車廂＋高架軌道＋光速推進</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_7" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+      <div class="pay-opt-card" id="optCard_8" data-sub="8">
+        <div class="pay-opt-info">
+          <h4>⛩️ 雲端天空神殿（26 顆）</h4>
+          <span>多層飛簷屋頂＋黃金結界＋浮空神光</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_8" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+    </div>
+    <div class="pay-btn-row">
+      <button id="paywallLv4Close" type="button" style="background:#eceff1;color:#455a64;border:2px solid #90a4ae;border-radius:13px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;">返回關卡選單</button>
+    </div>
+  </div>
+</div>
+<div id="paywallLv5" style="position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,18,36,0.68);backdrop-filter:blur(4px);">
+  <div class="pay-card">
+    <div class="pay-badge" style="background:#fce4ec;color:#ad1457;border-color:#ad1457;">🌌 第 5 關・三大神話宇宙終極造型任選</div>
+    <h2>選擇你要解鎖的神話造型</h2>
+    <p>每款皆為 30 顆積木・8 層終極結構，購買「單關超值禮包 NT$ 30」，即可一次永久解鎖本關全部 3 款造型！</p>
+    <div class="pay-options">
+      <div class="pay-opt-card" id="optCard_9" data-sub="9">
+        <div class="pay-opt-info">
+          <h4>🦄 聖光獨角天馬（30 顆）</h4>
+          <span>黃金螺旋獨角＋展開聖潔羽翼＋彩虹蹄光</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_9" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+      <div class="pay-opt-card" id="optCard_10" data-sub="10">
+        <div class="pay-opt-info">
+          <h4>🤖 銀河星艦機甲（30 顆）</h4>
+          <span>雙肩粒子砲＋光束巨劍＋星核反應爐</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_10" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+      <div class="pay-opt-card" id="optCard_11" data-sub="11">
+        <div class="pay-opt-info">
+          <h4> 🔥 涅槃火鳳凰（30 顆）</h4>
+          <span>赤金烈焰羽冠＋五彩長尾翎＋浴火重生光環</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_11" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+    </div>
+    <div class="pay-btn-row">
+      <button id="paywallLv5Close" type="button" style="background:#eceff1;color:#455a64;border:2px solid #90a4ae;border-radius:13px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;">返回關卡選單</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- LV6_PAYWALL_START -->
+<div id="paywallLv6" style="position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,18,36,0.68);backdrop-filter:blur(4px);">
+  <div class="pay-card">
+    <div class="pay-badge" style="background:#e0f2f1;color:#00695c;border-color:#00695c;">🚁 第 6 關・王牌交通載具精選包任選</div>
+    <h2>選擇你要解鎖的交通載具</h2>
+    <p>每款皆為 34 顆積木・8 層精密結構，購買「單關超值禮包 NT$ 30」，即可一次永久解鎖本關全部 3 款載具！</p>
+    <div class="pay-options">
+      <div class="pay-opt-card" id="optCard_12" data-sub="12">
+        <div class="pay-opt-info">
+          <h4>🚁 雷霆武裝直升機（34 顆）</h4>
+          <span>雙滑橇起落架＋兩側火箭巢＋十字四葉主螺旋槳</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_12" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+      <div class="pay-opt-card" id="optCard_13" data-sub="13">
+        <div class="pay-opt-info">
+          <h4>🏎️ 極速超跑概念車（34 顆）</h4>
+          <span>低趴寬體底盤＋四顆巨型輪胎＋剪刀式車門與碳纖維尾翼</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_13" style="background:#eceff1;color:#546e7a;border-color:#90a4ae;">🔒 禮包內含</div>
+      </div>
+      <div class="pay-opt-card" id="optCard_14" data-sub="14">
+        <div class="pay-opt-info">
+          <h4>🚂 經典蒸汽觀光火車（34 顆）</h4>
+          <span>金色鍋爐車頭＋紅黑推進輪＋豪華紅金客車廂</span>
+        </div>
+        <div class="pay-opt-btn" id="optBtn_14" >即將推出</div>
+      </div>
+    </div>
+    <div class="pay-btn-row">
+      <button id="paywallLv6Close" type="button" style="background:#eceff1;color:#455a64;border:2px solid #90a4ae;border-radius:13px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;">返回關卡選單</button>
+    </div>
+  </div>
+</div>
+<!-- LV6_PAYWALL_END -->
+<div id="paywallLv7" style="position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,18,36,0.68);backdrop-filter:blur(4px);">
+  <div class="pay-card" style="border-color:#e65100;">
+    <div class="pay-badge" style="background:#ffe0b2;color:#bf360c;border-color:#e65100;">🦖 第 7 關・遠古巨獸恐龍精選包任選</div>
+    <h2>選擇你要解鎖的遠古巨獸</h2>
+    <p>購買「單關超值禮包 NT$ 30」，即可一次永久解鎖本關全部 3 款恐龍造型！</p>
+    <div id="packBanner7" style="background:#fff8e1;border:3px solid #ff8f00;border-radius:14px;padding:10px;margin-bottom:10px;text-align:center;"></div>
+    <div class="pay-options">
+      <div class="pay-opt-card" id="optCard_15" data-sub="15"><div class="pay-opt-info"><h4>⚡ 雷霆劍龍（38 顆）</h4><span>雙排黃金骨盾＋四刺流星尾錘</span></div><div class="pay-opt-btn" id="optBtn_15">🔒 禮包內含</div></div>
+      <div class="pay-opt-card" id="optCard_16" data-sub="16"><div class="pay-opt-info"><h4>🦕 長頸雲端腕龍（38 顆）</h4><span>優雅長頸＋巨柱四足</span></div><div class="pay-opt-btn" id="optBtn_16" style="background:#cfd8dc;color:#455a64;border-color:#78909c;">包含於禮包</div></div>
+      <div class="pay-opt-card" id="optCard_17" data-sub="17"><div class="pay-opt-info"><h4>🦏 鋼鐵重裝三角龍（38 顆）</h4><span>三根尖角＋巨型頭盾</span></div><div class="pay-opt-btn" id="optBtn_17" style="background:#cfd8dc;color:#455a64;border-color:#78909c;">包含於禮包</div></div>
+    </div>
+    <div class="pay-btn-row"><button id="paywallLv7Close" type="button" style="background:#eceff1;color:#455a64;border:2px solid #90a4ae;border-radius:13px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;">返回關卡選單</button></div>
+  </div>
+</div>
+<script>
+(() => {
+  const SAVE_KEY = 'lego_robot_blocks_save_v11';
+  const LEGACY_KEY = 'lego_robot_blocks_save_v1';
+
+  let audioCtx = null, noiseBuf = null;
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx && !noiseBuf) {
+      noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.25, audioCtx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.04));
+    }
+  }
+  function playTone(freq, type, dur, vol = 0.2, delay = 0) {
+    initAudio(); if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur);
+  }
+  function playSnapSound() { playTone(520,'triangle',0.08,0.25,0); playTone(780,'sine',0.12,0.25,0.06); }
+  function playErrorSound() { playTone(190,'sawtooth',0.16,0.22,0); playTone(145,'sawtooth',0.22,0.22,0.14); }
+  function playHintSound() { playTone(660,'sine',0.12,0.18,0); playTone(880,'sine',0.15,0.18,0.11); }
+
+  function playFirecrackerAndDanceMusic() {
+    initAudio(); if (!audioCtx || !noiseBuf) return;
+    for (let i = 0; i < 18; i++) {
+      const delay = i * 0.085 + Math.random() * 0.03;
+      const t = audioCtx.currentTime + delay;
+      const src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
+      const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(950 + Math.random() * 1700, t);
+      const gain = audioCtx.createGain();
+      const vol = (i === 17) ? 0.5 : (0.25 + Math.random() * 0.15);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      src.start(t);
+    }
+    const melody = [523.3, 659.3, 784.0, 659.3, 784.0, 1046.5, 880.0, 784.0, 659.3, 523.3, 659.3, 784.0, 1046.5];
+    melody.forEach((n, idx) => playTone(n, 'triangle', 0.18, 0.22, 0.5 + idx * 0.16));
+  }
+
+  function playRexRoar() {
+    initAudio(); if (!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(78, t0);
+    o.frequency.exponentialRampToValueAtTime(168, t0 + 0.16);
+    o.frequency.exponentialRampToValueAtTime(52, t0 + 0.72);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.78);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + 0.8);
+    if (noiseBuf) {
+      const src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
+      const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, t0);
+      const ng = audioCtx.createGain();
+      ng.gain.setValueAtTime(0.34, t0);
+      ng.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+      src.connect(filter); filter.connect(ng); ng.connect(audioCtx.destination);
+      src.start(t0);
+    }
+    [196, 247, 294, 392, 494].forEach((n, i) => playTone(n, 'triangle', 0.2, 0.14, 0.48 + i * 0.13));
+  }
+
+  const LEVEL1_BLOCKS = [
+    { id: 1, layer: 1, label: '2×3 藍', shape: '2x3', color: '#1e88e5', x: -1.6, y: 0, z: 0.2, w: 1.8, h: 0.85, d: 2.2, sx: 2, sz: 3, part: 'leftLeg' },
+    { id: 2, layer: 1, label: '2×3 藍', shape: '2x3', color: '#1e88e5', x:  1.6, y: 0, z: 0.2, w: 1.8, h: 0.85, d: 2.2, sx: 2, sz: 3, part: 'rightLeg' },
+    { id: 3, layer: 1, label: '2×1 黃', shape: '2x1', color: '#fdd835', x: -1.6, y: 0, z: -1.2, w: 1.8, h: 0.85, d: 0.9, sx: 2, sz: 1, part: 'leftLeg' },
+    { id: 4, layer: 1, label: '2×1 黃', shape: '2x1', color: '#fdd835', x:  1.6, y: 0, z: -1.2, w: 1.8, h: 0.85, d: 0.9, sx: 2, sz: 1, part: 'rightLeg' },
+    { id: 5, layer: 2, label: '2×2 紅', shape: '2x2', color: '#e53935', x: -1.6, y: 0.85, z: -0.2, w: 1.7, h: 1.25, d: 1.7, sx: 2, sz: 2, part: 'leftLeg' },
+    { id: 6, layer: 2, label: '2×2 紅', shape: '2x2', color: '#e53935', x:  1.6, y: 0.85, z: -0.2, w: 1.7, h: 1.25, d: 1.7, sx: 2, sz: 2, part: 'rightLeg' },
+    { id: 7, layer: 2, label: '2×1 白', shape: '2x1', color: '#eceff1', x: -1.6, y: 2.10, z:  0.1, w: 1.7, h: 0.75, d: 1.3, sx: 2, sz: 1, part: 'leftLeg' },
+    { id: 8, layer: 2, label: '2×1 白', shape: '2x1', color: '#eceff1', x:  1.6, y: 2.10, z:  0.1, w: 1.7, h: 0.75, d: 1.3, sx: 2, sz: 1, part: 'rightLeg' },
+    { id: 9,  layer: 3, label: '4×2 黃', shape: '4x2', color: '#fdd835', x: 0, y: 2.85, z: -0.1, w: 4.8, h: 0.9, d: 1.8, sx: 4, sz: 2, part: 'torso' },
+    { id: 10, layer: 3, label: '2×1 紅', shape: '2x1', color: '#e53935', x: 0, y: 2.85, z:  1.0, w: 1.6, h: 0.9, d: 0.6, sx: 2, sz: 1, part: 'torso' },
+    { id: 11, layer: 3, label: '2×1 綠', shape: '2x1', color: '#43a047', x: 0, y: 3.75, z: -1.2, w: 2.4, h: 1.3, d: 0.8, sx: 2, sz: 1, part: 'torso' },
+    { id: 12, layer: 4, label: '2×2 紅', shape: '2x2', color: '#e53935', x: -1.35, y: 3.75, z: 0.0, w: 2.4, h: 1.5, d: 1.8, sx: 2, sz: 2, part: 'torso' },
+    { id: 13, layer: 4, label: '2×2 紅', shape: '2x2', color: '#e53935', x:  1.35, y: 3.75, z: 0.0, w: 2.4, h: 1.5, d: 1.8, sx: 2, sz: 2, part: 'torso' },
+    { id: 14, layer: 4, label: '2×1 亮藍', shape: '2x1', color: '#00e5ff', x: 0.0, y: 4.05, z: 1.05, w: 1.5, h: 1.0, d: 0.5, sx: 2, sz: 1, part: 'torso' },
+    { id: 15, layer: 5, label: '2×2 藍', shape: '2x2', color: '#1e88e5', x: -3.35, y: 4.35, z: 0.0, w: 1.5, h: 1.1, d: 1.6, sx: 2, sz: 2, part: 'leftArm' },
+    { id: 16, layer: 5, label: '2×2 藍', shape: '2x2', color: '#1e88e5', x:  3.35, y: 4.35, z: 0.0, w: 1.5, h: 1.1, d: 1.6, sx: 2, sz: 2, part: 'rightArm' },
+    { id: 17, layer: 5, label: '1×2 白', shape: '1x2', color: '#eceff1', x: -3.45, y: 2.75, z: 0.1, w: 1.2, h: 1.6, d: 1.3, sx: 1, sz: 2, part: 'leftArm' },
+    { id: 18, layer: 5, label: '1×2 白', shape: '1x2', color: '#eceff1', x:  3.45, y: 2.75, z: 0.1, w: 1.2, h: 1.6, d: 1.3, sx: 1, sz: 2, part: 'rightArm' },
+    { id: 19, layer: 6, label: '2×2 藍', shape: '2x2', color: '#1e88e5', x: 0, y: 5.25, z: 0.05, w: 2.2, h: 1.35, d: 1.9, sx: 2, sz: 2, part: 'head' },
+    { id: 20, layer: 6, label: '2×1 黃', shape: '2x1', color: '#fdd835', x: 0, y: 6.60, z: 0.05, w: 2.6, h: 0.65, d: 0.8, sx: 2, sz: 1, part: 'head' }
+  ];
+
+  const LEVEL2_BLOCKS = [
+    { id: 1, layer: 1, label: '2×3 綠', shape: '2x3', color: '#2e7d32', x: -1.25, y: 0, z: 0.2, w: 1.85, h: 0.8, d: 2.35, sx: 2, sz: 3, part: 'leftLeg' },
+    { id: 2, layer: 1, label: '2×3 綠', shape: '2x3', color: '#2e7d32', x:  1.25, y: 0, z: 0.2, w: 1.85, h: 0.8, d: 2.35, sx: 2, sz: 3, part: 'rightLeg' },
+    { id: 3, layer: 1, label: '2×1 黃', shape: '2x1', color: '#f9a825', x: -1.25, y: 0, z: 1.75, w: 1.65, h: 0.55, d: 0.8, sx: 2, sz: 1, part: 'leftLeg' },
+    { id: 4, layer: 1, label: '2×1 黃', shape: '2x1', color: '#f9a825', x:  1.25, y: 0, z: 1.75, w: 1.65, h: 0.55, d: 0.8, sx: 2, sz: 1, part: 'rightLeg' },
+    { id: 5, layer: 2, label: '2×2 鐵灰', shape: '2x2', color: '#78909c', x: -1.2, y: 0.8, z: 0.05, w: 1.65, h: 1.5, d: 1.65, sx: 2, sz: 2, part: 'leftLeg' },
+    { id: 6, layer: 2, label: '2×2 鐵灰', shape: '2x2', color: '#78909c', x:  1.2, y: 0.8, z: 0.05, w: 1.65, h: 1.5, d: 1.65, sx: 2, sz: 2, part: 'rightLeg' },
+    { id: 7, layer: 3, label: '2×2 深綠', shape: '2x2', color: '#1b5e20', x: -1.05, y: 2.3, z: -0.2, w: 1.8, h: 1.25, d: 1.95, sx: 2, sz: 2, part: 'leftLeg' },
+    { id: 8, layer: 3, label: '2×2 深綠', shape: '2x2', color: '#1b5e20', x:  1.05, y: 2.3, z: -0.2, w: 1.8, h: 1.25, d: 1.95, sx: 2, sz: 2, part: 'rightLeg' },
+    { id: 9,  layer: 4, label: '4×2 鋼灰', shape: '4x2', color: '#455a64', x: 0, y: 3.5, z: -0.15, w: 2.8, h: 0.95, d: 2.05, sx: 4, sz: 2, part: 'torso' },
+    { id: 10, layer: 4, label: '2×2 苔綠', shape: '2x2', color: '#33691e', x: 0, y: 3.62, z: -1.7, w: 1.4, h: 0.9, d: 1.4, sx: 2, sz: 2, part: 'tail', wag: 1 },
+    { id: 11, layer: 4, label: '2×1 橄欖', shape: '2x1', color: '#558b2f', x: 0, y: 3.78, z: -2.9, w: 1.05, h: 0.72, d: 1.2, sx: 2, sz: 1, part: 'tail', wag: 2.15 },
+    { id: 12, layer: 4, label: '1×2 萊姆', shape: '1x2', color: '#c0ca33', x: 0, y: 3.95, z: -3.95, w: 0.72, h: 0.52, d: 1.05, sx: 1, sz: 2, part: 'tail', wag: 3.35 },
+    { id: 13, layer: 5, label: '4×2 機綠', shape: '4x2', color: '#2e7d32', x: 0, y: 4.4, z: 0.75, w: 2.45, h: 1.3, d: 2.5, sx: 4, sz: 2, part: 'torso' },
+    { id: 14, layer: 5, label: '1×1 灰', shape: '1x1', color: '#546e7a', x: -1.62, y: 4.55, z: 1.7, w: 0.74, h: 0.72, d: 0.74, sx: 1, sz: 1, part: 'leftArm' },
+    { id: 15, layer: 5, label: '1×1 灰', shape: '1x1', color: '#546e7a', x:  1.62, y: 4.55, z: 1.7, w: 0.74, h: 0.72, d: 0.74, sx: 1, sz: 1, part: 'rightArm' },
+    { id: 16, layer: 5, label: '1×2 橙', shape: '1x2', color: '#fb8c00', x: -1.78, y: 3.58, z: 2.1, w: 0.64, h: 1.0, d: 0.88, sx: 1, sz: 2, part: 'leftArm' },
+    { id: 17, layer: 5, label: '1×2 橙', shape: '1x2', color: '#fb8c00', x:  1.78, y: 3.58, z: 2.1, w: 0.64, h: 1.0, d: 0.88, sx: 1, sz: 2, part: 'rightArm' },
+    { id: 18, layer: 6, label: '2×1 頸綠', shape: '2x1', color: '#1b5e20', x: 0, y: 5.02, z: 2.02, w: 1.4, h: 1.08, d: 1.2, sx: 2, sz: 1, part: 'neck' },
+    { id: 19, layer: 6, label: '2×2 白', shape: '2x2', color: '#f5f5f5', x: 0, y: 4.78, z: 3.18, w: 1.62, h: 0.42, d: 1.42, sx: 2, sz: 2, part: 'jaw', face: 'jaw' },
+    { id: 20, layer: 6, label: '2×2 黑', shape: '2x2', color: '#263238', x: 0, y: 5.34, z: 3.0, w: 2.05, h: 1.38, d: 1.9, sx: 2, sz: 2, part: 'head', face: 'rex' }
+  ];
+  function playUnlockChime() {
+    [523.3, 659.3, 784.0, 1046.5, 1318.5].forEach((n, i) => playTone(n, 'triangle', 0.24, 0.24, i * 0.09));
+  }
+  function playShuttleLaunchSound() {
+    initAudio(); if (!audioCtx) return;
+    const t0 = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(55, t0); o.frequency.exponentialRampToValueAtTime(220, t0 + 1.35);
+    g.gain.setValueAtTime(0.001, t0); g.gain.exponentialRampToValueAtTime(0.28, t0 + 0.2); g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.45);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + 1.5);
+    [392.0, 523.3, 659.3, 784.0, 659.3, 1046.5, 1174.7, 1318.5].forEach((n, i) => playTone(n, 'sine', 0.24, 0.22, 0.25 + i * 0.14));
+  }
+  const LEVEL3_BLOCKS = [
+    { id: 1, layer: 1, label: '2×2 噴嘴', shape: '2x2', color: '#37474f', x: -1.45, y: 0, z: -2.2, w: 1.5, h: 0.9, d: 1.5, sx: 2, sz: 2, part: 'thruster' },
+    { id: 2, layer: 1, label: '2×2 噴嘴', shape: '2x2', color: '#37474f', x:  1.45, y: 0, z: -2.2, w: 1.5, h: 0.9, d: 1.5, sx: 2, sz: 2, part: 'thruster' },
+    { id: 3, layer: 1, label: '2×2 橙焰', shape: '2x2', color: '#ff6d00', x: 0, y: 0, z: -2.4, w: 1.6, h: 1.0, d: 1.6, sx: 2, sz: 2, part: 'thruster' },
+    { id: 4, layer: 1, label: '2×3 艦底', shape: '2x3', color: '#263238', x: 0, y: 0, z: 0.2, w: 2.4, h: 0.85, d: 3.2, sx: 2, sz: 3, part: 'hull' },
+    { id: 5, layer: 2, label: '2×3 銀白', shape: '2x3', color: '#eceff1', x: -1.45, y: 0.9, z: -1.2, w: 1.5, h: 1.1, d: 2.8, sx: 2, sz: 3, part: 'hull' },
+    { id: 6, layer: 2, label: '2×3 銀白', shape: '2x3', color: '#eceff1', x:  1.45, y: 0.9, z: -1.2, w: 1.5, h: 1.1, d: 2.8, sx: 2, sz: 3, part: 'hull' },
+    { id: 7, layer: 2, label: '4×2 星藍', shape: '4x2', color: '#1565c0', x: 0, y: 0.85, z: 0.5, w: 2.6, h: 1.15, d: 2.8, sx: 4, sz: 2, part: 'hull' },
+    { id: 8, layer: 2, label: '2×2 銀白', shape: '2x2', color: '#eceff1', x: 0, y: 0.85, z: 2.6, w: 2.0, h: 0.95, d: 1.5, sx: 2, sz: 2, part: 'hull' },
+    { id: 9,  layer: 3, label: '4×2 翼白', shape: '4x2', color: '#ffffff', x: -2.9, y: 1.1, z: -0.6, w: 2.4, h: 0.55, d: 2.6, sx: 4, sz: 2, part: 'leftWing' },
+    { id: 10, layer: 3, label: '4×2 翼白', shape: '4x2', color: '#ffffff', x:  2.9, y: 1.1, z: -0.6, w: 2.4, h: 0.55, d: 2.6, sx: 4, sz: 2, part: 'rightWing' },
+    { id: 11, layer: 3, label: '2×2 紅翼', shape: '2x2', color: '#e53935', x: -4.4, y: 1.1, z: -1.2, w: 1.3, h: 0.55, d: 1.6, sx: 2, sz: 2, part: 'leftWing' },
+    { id: 12, layer: 3, label: '2×2 紅翼', shape: '2x2', color: '#e53935', x:  4.4, y: 1.1, z: -1.2, w: 1.3, h: 0.55, d: 1.6, sx: 2, sz: 2, part: 'rightWing' },
+    { id: 13, layer: 4, label: '2×3 星藍', shape: '2x3', color: '#1e88e5', x: 0, y: 2.0, z: -0.6, w: 2.2, h: 1.05, d: 3.0, sx: 2, sz: 3, part: 'hull' },
+    { id: 14, layer: 4, label: '2×1 金核', shape: '2x1', color: '#ffd600', x: 0, y: 2.0, z: 1.3, w: 1.7, h: 0.9, d: 1.0, sx: 2, sz: 1, part: 'core' },
+    { id: 15, layer: 4, label: '1×2 雷射', shape: '1x2', color: '#00e5ff', x: -4.5, y: 1.65, z: -0.9, w: 0.7, h: 0.6, d: 1.5, sx: 1, sz: 2, part: 'leftWing' },
+    { id: 16, layer: 4, label: '1×2 雷射', shape: '1x2', color: '#00e5ff', x:  4.5, y: 1.65, z: -0.9, w: 0.7, h: 0.6, d: 1.5, sx: 1, sz: 2, part: 'rightWing' },
+    { id: 17, layer: 5, label: '2×2 艙罩', shape: '2x2', color: '#00b0ff', x: 0, y: 2.9, z: 1.4, w: 1.65, h: 0.95, d: 1.5, sx: 2, sz: 2, part: 'cockpit' },
+    { id: 18, layer: 5, label: '2×2 艦首', shape: '2x2', color: '#eceff1', x: 0, y: 1.8, z: 2.8, w: 1.5, h: 0.85, d: 1.4, sx: 2, sz: 2, part: 'nose' },
+    { id: 19, layer: 5, label: '1×2 艦尖', shape: '1x2', color: '#e53935', x: 0, y: 1.8, z: 4.0, w: 0.9, h: 0.7, d: 1.1, sx: 1, sz: 2, part: 'nose' },
+    { id: 20, layer: 6, label: '1×2 尾翼', shape: '1x2', color: '#e53935', x: 0, y: 3.05, z: -1.6, w: 0.65, h: 1.35, d: 1.4, sx: 1, sz: 2, part: 'fin' },
+    { id: 21, layer: 6, label: '1×1 尾尖', shape: '1x1', color: '#ffd600', x: 0, y: 4.4, z: -1.8, w: 0.65, h: 0.75, d: 0.85, sx: 1, sz: 1, part: 'fin' },
+    { id: 22, layer: 6, label: '2×1 雷達', shape: '2x1', color: '#ffab00', x: 0, y: 3.05, z: -0.1, w: 1.4, h: 0.55, d: 0.7, sx: 2, sz: 1, part: 'fin' }
+  ];
+  // 第 3 關造型 B：奇幻魔法城堡（22 顆積木，6 層）
+  const LEVEL4_BLOCKS = [
+    // 第 1 層：護城石基與吊橋大門
+    { id: 1, layer: 1, label: '2×3 岩灰', shape: '2x3', color: '#78909c', x: -2.4, y: 0, z: 0, w: 1.8, h: 0.9, d: 2.6, sx: 2, sz: 3, part: 'tower' },
+    { id: 2, layer: 1, label: '2×3 岩灰', shape: '2x3', color: '#78909c', x:  2.4, y: 0, z: 0, w: 1.8, h: 0.9, d: 2.6, sx: 2, sz: 3, part: 'tower' },
+    { id: 3, layer: 1, label: '2×2 褐木', shape: '2x2', color: '#6d4c41', x: 0, y: 0, z: 1.2, w: 1.8, h: 0.45, d: 1.8, sx: 2, sz: 2, part: 'gate' },
+    { id: 4, layer: 1, label: '4×2 石牆', shape: '4x2', color: '#90a4ae', x: 0, y: 0, z: -0.6, w: 3.0, h: 0.9, d: 1.8, sx: 4, sz: 2, part: 'wall' },
+    // 第 2 層：左右塔身與城門拱牆
+    { id: 5, layer: 2, label: '2×2 城白', shape: '2x2', color: '#eceff1', x: -2.4, y: 0.9, z: 0, w: 1.7, h: 1.3, d: 1.7, sx: 2, sz: 2, part: 'tower' },
+    { id: 6, layer: 2, label: '2×2 城白', shape: '2x2', color: '#eceff1', x:  2.4, y: 0.9, z: 0, w: 1.7, h: 1.3, d: 1.7, sx: 2, sz: 2, part: 'tower' },
+    { id: 7, layer: 2, label: '2×1 城柱', shape: '2x1', color: '#b0bec5', x: -1.1, y: 0.9, z: 0.3, w: 0.9, h: 1.3, d: 1.1, sx: 2, sz: 1, part: 'wall' },
+    { id: 8, layer: 2, label: '2×1 城柱', shape: '2x1', color: '#b0bec5', x:  1.1, y: 0.9, z: 0.3, w: 0.9, h: 1.3, d: 1.1, sx: 2, sz: 1, part: 'wall' },
+    // 第 3 層：城門橫樑與中庭主殿底座
+    { id: 9,  layer: 3, label: '4×2 金飾', shape: '4x2', color: '#fbc02d', x: 0, y: 2.2, z: 0.3, w: 3.1, h: 0.65, d: 1.2, sx: 4, sz: 2, part: 'wall' },
+    { id: 10, layer: 3, label: '2×3 主殿', shape: '2x3', color: '#eceff1', x: 0, y: 0.9, z: -1.1, w: 2.4, h: 1.4, d: 1.6, sx: 2, sz: 3, part: 'keep' },
+    { id: 11, layer: 3, label: '2×2 塔中', shape: '2x2', color: '#cfd8dc', x: -2.4, y: 2.2, z: 0, w: 1.6, h: 1.2, d: 1.6, sx: 2, sz: 2, part: 'tower' },
+    { id: 12, layer: 3, label: '2×2 塔中', shape: '2x2', color: '#cfd8dc', x:  2.4, y: 2.2, z: 0, w: 1.6, h: 1.2, d: 1.6, sx: 2, sz: 2, part: 'tower' },
+    // 第 4 層：主堡二樓與城垛護欄
+    { id: 13, layer: 4, label: '2×2 皇藍', shape: '2x2', color: '#1e88e5', x: 0, y: 2.3, z: -1.0, w: 2.2, h: 1.3, d: 1.8, sx: 2, sz: 2, part: 'keep' },
+    { id: 14, layer: 4, label: '2×1 城垛', shape: '2x1', color: '#eceff1', x: -0.9, y: 2.85, z: 0.4, w: 0.9, h: 0.55, d: 0.7, sx: 2, sz: 1, part: 'wall' },
+    { id: 15, layer: 4, label: '2×1 城垛', shape: '2x1', color: '#eceff1', x:  0.9, y: 2.85, z: 0.4, w: 0.9, h: 0.55, d: 0.7, sx: 2, sz: 1, part: 'wall' },
+    { id: 16, layer: 4, label: '2×2 塔冠', shape: '2x2', color: '#5c6bc0', x: -2.4, y: 3.4, z: 0, w: 1.85, h: 0.65, d: 1.85, sx: 2, sz: 2, part: 'tower' },
+    { id: 17, layer: 4, label: '2×2 塔冠', shape: '2x2', color: '#5c6bc0', x:  2.4, y: 3.4, z: 0, w: 1.85, h: 0.65, d: 1.85, sx: 2, sz: 2, part: 'tower' },
+    // 第 5 層：雙塔尖頂與主堡閣樓
+    { id: 18, layer: 5, label: '1×1 紫尖', shape: '1x1', color: '#8e24aa', x: -2.4, y: 4.05, z: 0, w: 1.15, h: 1.1, d: 1.15, sx: 1, sz: 1, part: 'spire' },
+    { id: 19, layer: 5, label: '1×1 紫尖', shape: '1x1', color: '#8e24aa', x:  2.4, y: 4.05, z: 0, w: 1.15, h: 1.1, d: 1.15, sx: 1, sz: 1, part: 'spire' },
+    { id: 20, layer: 5, label: '2×2 紅頂', shape: '2x2', color: '#e53935', x: 0, y: 3.6, z: -1.0, w: 1.8, h: 1.1, d: 1.6, sx: 2, sz: 2, part: 'spire' },
+    // 第 6 層：中央王冠尖塔與金旗
+    { id: 21, layer: 6, label: '1×1 尖塔', shape: '1x1', color: '#fdd835', x: 0, y: 4.7, z: -1.0, w: 1.0, h: 1.05, d: 1.0, sx: 1, sz: 1, part: 'spire' },
+    { id: 22, layer: 6, label: '1×2 王旗', shape: '1x2', color: '#ff1744', x: 0.45, y: 5.75, z: -1.0, w: 1.1, h: 0.55, d: 0.45, sx: 1, sz: 2, part: 'flag' }
+  ];
+
+  // 第 3 關造型 C：星際海盜戰船（22 顆積木，6 層）
+  const LEVEL5_BLOCKS = [
+    // 第 1 層：龍骨船底
+    { id: 1, layer: 1, label: '2×3 龍骨', shape: '2x3', color: '#4e342e', x: 0, y: 0, z: -1.6, w: 2.0, h: 0.85, d: 2.6, sx: 2, sz: 3, part: 'hull' },
+    { id: 2, layer: 1, label: '2×3 龍骨', shape: '2x3', color: '#4e342e', x: 0, y: 0, z:  1.1, w: 2.0, h: 0.85, d: 2.6, sx: 2, sz: 3, part: 'hull' },
+    { id: 3, layer: 1, label: '2×1 船尾', shape: '2x1', color: '#3e2723', x: 0, y: 0, z: -3.3, w: 1.6, h: 0.85, d: 0.9, sx: 2, sz: 1, part: 'hull' },
+    { id: 4, layer: 1, label: '2×1 船首', shape: '2x1', color: '#3e2723', x: 0, y: 0, z:  2.8, w: 1.5, h: 0.85, d: 0.9, sx: 2, sz: 1, part: 'hull' },
+    // 第 2 層：加寬船舷與甲板
+    { id: 5, layer: 2, label: '4×2 船舷', shape: '4x2', color: '#6d4c41', x: 0, y: 0.85, z: -1.2, w: 2.9, h: 0.95, d: 2.4, sx: 4, sz: 2, part: 'hull' },
+    { id: 6, layer: 2, label: '4×2 船舷', shape: '4x2', color: '#6d4c41', x: 0, y: 0.85, z:  1.3, w: 2.8, h: 0.95, d: 2.4, sx: 4, sz: 2, part: 'hull' },
+    { id: 7, layer: 2, label: '2×2 船尾樓', shape: '2x2', color: '#8d6e63', x: 0, y: 0.85, z: -3.0, w: 2.3, h: 1.15, d: 1.4, sx: 2, sz: 2, part: 'stern' },
+    { id: 8, layer: 2, label: '2×2 船首像', shape: '2x2', color: '#fbc02d', x: 0, y: 0.95, z: 3.1, w: 1.4, h: 0.95, d: 1.5, sx: 2, sz: 2, part: 'bow' },
+    // 第 3 層：船長室、火砲與斜桅桿
+    { id: 9,  layer: 3, label: '2×2 船長室', shape: '2x2', color: '#d84315', x: 0, y: 2.0, z: -2.8, w: 2.1, h: 1.0, d: 1.5, sx: 2, sz: 2, part: 'stern' },
+    { id: 10, layer: 3, label: '1×1 黑砲', shape: '1x1', color: '#263238', x: -1.3, y: 1.8, z: 0.1, w: 0.75, h: 0.65, d: 0.75, sx: 1, sz: 1, part: 'cannon' },
+    { id: 11, layer: 3, label: '1×1 黑砲', shape: '1x1', color: '#263238', x:  1.3, y: 1.8, z: 0.1, w: 0.75, h: 0.65, d: 0.75, sx: 1, sz: 1, part: 'cannon' },
+    { id: 12, layer: 3, label: '1×2 衝角', shape: '1x2', color: '#ffd600', x: 0, y: 1.45, z: 4.3, w: 0.7, h: 0.55, d: 1.4, sx: 1, sz: 2, part: 'bow' },
+    // 第 4 層：主桅桿與下層風帆
+    { id: 13, layer: 4, label: '1×1 主桅', shape: '1x1', color: '#5d4037', x: 0, y: 1.8, z: 0.2, w: 0.75, h: 1.8, d: 0.75, sx: 1, sz: 1, part: 'mast' },
+    { id: 14, layer: 4, label: '4×2 巨帆', shape: '4x2', color: '#eceff1', x: 0, y: 2.4, z: 0.55, w: 3.6, h: 1.2, d: 0.55, sx: 4, sz: 2, part: 'sail' },
+    { id: 15, layer: 4, label: '2×1 紅紋', shape: '2x1', color: '#e53935', x: 0, y: 2.75, z: 0.7, w: 1.6, h: 0.65, d: 0.45, sx: 2, sz: 1, part: 'sail' },
+    { id: 16, layer: 4, label: '2×1 尾燈', shape: '2x1', color: '#00e5ff', x: 0, y: 3.0, z: -2.8, w: 1.5, h: 0.55, d: 0.9, sx: 2, sz: 1, part: 'stern' },
+    // 第 5 層：上層主帆與瞭望台
+    { id: 17, layer: 5, label: '1×1 桅頂', shape: '1x1', color: '#5d4037', x: 0, y: 3.6, z: 0.2, w: 0.7, h: 1.6, d: 0.7, sx: 1, sz: 1, part: 'mast' },
+    { id: 18, layer: 5, label: '4×2 上帆', shape: '4x2', color: '#ffffff', x: 0, y: 3.9, z: 0.5, w: 2.8, h: 1.05, d: 0.5, sx: 4, sz: 2, part: 'sail' },
+    { id: 19, layer: 5, label: '2×2 瞭望台', shape: '2x2', color: '#8d6e63', x: 0, y: 5.0, z: 0.2, w: 1.25, h: 0.5, d: 1.25, sx: 2, sz: 2, part: 'mast' },
+    // 第 6 層：海盜旗幟與金星徽章
+    { id: 20, layer: 6, label: '1×1 旗桿', shape: '1x1', color: '#ffd600', x: 0, y: 5.5, z: 0.2, w: 0.55, h: 0.85, d: 0.55, sx: 1, sz: 1, part: 'flag' },
+    { id: 21, layer: 6, label: '2×1 黑旗', shape: '2x1', color: '#212121', x: -0.75, y: 5.75, z: 0.2, w: 1.35, h: 0.65, d: 0.4, sx: 2, sz: 1, part: 'flag' },
+    { id: 22, layer: 6, label: '1×1 骷髏金', shape: '1x1', color: '#ffea00', x: -0.75, y: 5.85, z: 0.35, w: 0.55, h: 0.42, d: 0.3, sx: 1, sz: 1, part: 'flag' }
+  ];
+
+  // 第 4 關造型 A（編號 6）：🐉 機械烈焰巨龍（26 顆積木，7 層）
+  const LEVEL6_BLOCKS = [
+    // 第 1 層：四隻巨龍利爪（4 顆）
+    { id: 1, layer: 1, label: '2×3 龍爪', shape: '2x3', color: '#b71c1c', x: -1.65, y: 0, z:  1.15, w: 1.5, h: 0.75, d: 2.0, sx: 2, sz: 3, part: 'frontLeg' },
+    { id: 2, layer: 1, label: '2×3 龍爪', shape: '2x3', color: '#b71c1c', x:  1.65, y: 0, z:  1.15, w: 1.5, h: 0.75, d: 2.0, sx: 2, sz: 3, part: 'frontLeg' },
+    { id: 3, layer: 1, label: '2×3 後爪', shape: '2x3', color: '#880e4f', x: -1.75, y: 0, z: -1.45, w: 1.6, h: 0.8, d: 2.1, sx: 2, sz: 3, part: 'backLeg' },
+    { id: 4, layer: 1, label: '2×3 後爪', shape: '2x3', color: '#880e4f', x:  1.75, y: 0, z: -1.45, w: 1.6, h: 0.8, d: 2.1, sx: 2, sz: 3, part: 'backLeg' },
+    // 第 2 層：粗壯四肢腿部（4 顆）
+    { id: 5, layer: 2, label: '2×2 鋼腿', shape: '2x2', color: '#455a64', x: -1.65, y: 0.75, z:  1.0, w: 1.35, h: 1.25, d: 1.35, sx: 2, sz: 2, part: 'frontLeg' },
+    { id: 6, layer: 2, label: '2×2 鋼腿', shape: '2x2', color: '#455a64', x:  1.65, y: 0.75, z:  1.0, w: 1.35, h: 1.25, d: 1.35, sx: 2, sz: 2, part: 'frontLeg' },
+    { id: 7, layer: 2, label: '2×2 後腿', shape: '2x2', color: '#37474f', x: -1.75, y: 0.8, z: -1.45, w: 1.5, h: 1.35, d: 1.55, sx: 2, sz: 2, part: 'backLeg' },
+    { id: 8, layer: 2, label: '2×2 後腿', shape: '2x2', color: '#37474f', x:  1.75, y: 0.8, z: -1.45, w: 1.5, h: 1.35, d: 1.55, sx: 2, sz: 2, part: 'backLeg' },
+    // 第 3 層：巨龍下腹裝甲與三節尖刺長尾（5 顆）
+    { id: 9,  layer: 3, label: '4×2 金腹', shape: '4x2', color: '#fbc02d', x: 0, y: 1.95, z: 0.1, w: 2.5, h: 0.9, d: 3.1, sx: 4, sz: 2, part: 'torso' },
+    { id: 10, layer: 3, label: '2×2 尾根', shape: '2x2', color: '#c62828', x: 0, y: 2.1, z: -2.1, w: 1.45, h: 0.85, d: 1.4, sx: 2, sz: 2, part: 'tail', wag: 1 },
+    { id: 11, layer: 3, label: '2×1 尾中', shape: '2x1', color: '#e53935', x: 0, y: 2.25, z: -3.25, w: 1.05, h: 0.7, d: 1.2, sx: 2, sz: 1, part: 'tail', wag: 2.1 },
+    { id: 12, layer: 3, label: '1×2 尾尖', shape: '1x2', color: '#ff6d00', x: 0, y: 2.45, z: -4.25, w: 0.7, h: 0.55, d: 1.1, sx: 1, sz: 2, part: 'tail', wag: 3.3 },
+    { id: 13, layer: 3, label: '1×1 尾刺', shape: '1x1', color: '#ffd600', x: 0, y: 2.95, z: -3.25, w: 0.55, h: 0.5, d: 0.55, sx: 1, sz: 1, part: 'tail', wag: 2.1 },
+    // 第 4 層：烈焰龍軀胸甲與肩關節（3 顆）
+    { id: 14, layer: 4, label: '4×2 龍軀', shape: '4x2', color: '#d32f2f', x: 0, y: 2.85, z: 0.25, w: 2.75, h: 1.35, d: 3.3, sx: 4, sz: 2, part: 'torso' },
+    { id: 15, layer: 4, label: '2×1 火焰核', shape: '2x1', color: '#ff9100', x: 0, y: 3.05, z: 2.05, w: 1.5, h: 0.9, d: 0.6, sx: 2, sz: 1, part: 'torso' },
+    { id: 16, layer: 4, label: '2×1 背脊刺', shape: '2x1', color: '#ffd600', x: 0, y: 4.2, z: -0.4, w: 0.85, h: 0.65, d: 1.8, sx: 2, sz: 1, part: 'torso' },
+    // 第 5 層：展翅巨型雙翼（4 顆）
+    { id: 17, layer: 5, label: '4×2 左內翼', shape: '4x2', color: '#b71c1c', x: -2.6, y: 3.95, z: -0.1, w: 2.5, h: 0.5, d: 2.3, sx: 4, sz: 2, part: 'leftWing' },
+    { id: 18, layer: 5, label: '4×2 右內翼', shape: '4x2', color: '#b71c1c', x:  2.6, y: 3.95, z: -0.1, w: 2.5, h: 0.5, d: 2.3, sx: 4, sz: 2, part: 'rightWing' },
+    { id: 19, layer: 5, label: '2×3 左翼尖', shape: '2x3', color: '#ff6f00', x: -4.45, y: 4.25, z: -0.45, w: 1.6, h: 0.45, d: 2.7, sx: 2, sz: 3, part: 'leftWing' },
+    { id: 20, layer: 5, label: '2×3 右翼尖', shape: '2x3', color: '#ff6f00', x:  4.45, y: 4.25, z: -0.45, w: 1.6, h: 0.45, d: 2.7, sx: 2, sz: 3, part: 'rightWing' },
+    // 第 6 層：龍頸與噴火下顎（3 顆）
+    { id: 21, layer: 6, label: '2×1 龍頸', shape: '2x1', color: '#c62828', x: 0, y: 4.05, z: 2.05, w: 1.45, h: 1.25, d: 1.25, sx: 2, sz: 1, part: 'neck' },
+    { id: 22, layer: 6, label: '2×2 龍下顎', shape: '2x2', color: '#eceff1', x: 0, y: 4.35, z: 3.3, w: 1.65, h: 0.45, d: 1.65, sx: 2, sz: 2, part: 'jaw', face: 'jaw' },
+    { id: 23, layer: 6, label: '1×1 頸刺', shape: '1x1', color: '#ffd600', x: 0, y: 5.3, z: 1.85, w: 0.65, h: 0.55, d: 0.65, sx: 1, sz: 1, part: 'neck' },
+    // 第 7 層：巨龍頭顱與黃金雙角（3 顆）
+    { id: 24, layer: 7, label: '2×2 巨龍頭', shape: '2x2', color: '#263238', x: 0, y: 4.95, z: 3.15, w: 2.1, h: 1.35, d: 2.05, sx: 2, sz: 2, part: 'head', face: 'rex' },
+    { id: 25, layer: 7, label: '1×2 左金角', shape: '1x2', color: '#ffd600', x: -0.75, y: 6.3, z: 2.65, w: 0.55, h: 0.9, d: 1.1, sx: 1, sz: 2, part: 'head' },
+    { id: 26, layer: 7, label: '1×2 右金角', shape: '1x2', color: '#ffd600', x:  0.75, y: 6.3, z: 2.65, w: 0.55, h: 0.9, d: 1.1, sx: 1, sz: 2, part: 'head' }
+  ];
+
+  // 第 4 關造型 B（編號 7）：🚄 未來磁浮新幹線（26 顆積木，7 層）
+  const LEVEL7_BLOCKS = [
+    // 第 1 層：高架磁浮軌道基座與光軌（4 顆）
+    { id: 1, layer: 1, label: '2×3 軌道柱', shape: '2x3', color: '#455a64', x: 0, y: 0, z: -2.2, w: 2.2, h: 0.65, d: 2.6, sx: 2, sz: 3, part: 'track' },
+    { id: 2, layer: 1, label: '2×3 軌道柱', shape: '2x3', color: '#455a64', x: 0, y: 0, z:  0.6, w: 2.2, h: 0.65, d: 2.6, sx: 2, sz: 3, part: 'track' },
+    { id: 3, layer: 1, label: '2×2 軌道頭', shape: '2x2', color: '#37474f', x: 0, y: 0, z:  2.9, w: 2.2, h: 0.65, d: 1.8, sx: 2, sz: 2, part: 'track' },
+    { id: 4, layer: 1, label: '1×2 導磁軌', shape: '1x2', color: '#00e5ff', x: 0, y: 0.65, z: 0.3, w: 0.85, h: 0.3, d: 7.2, sx: 1, sz: 2, part: 'track' },
+    // 第 2 層：前後雙節懸浮底盤（4 顆）
+    { id: 5, layer: 2, label: '2×3 後底盤', shape: '2x3', color: '#263238', x: 0, y: 1.15, z: -2.0, w: 2.0, h: 0.55, d: 2.7, sx: 2, sz: 3, part: 'rearCar' },
+    { id: 6, layer: 2, label: '2×3 前底盤', shape: '2x3', color: '#263238', x: 0, y: 1.15, z:  1.1, w: 2.0, h: 0.55, d: 2.8, sx: 2, sz: 3, part: 'frontCar' },
+    { id: 7, layer: 2, label: '2×1 連結器', shape: '2x1', color: '#ffab00', x: 0, y: 1.2, z: -0.5, w: 1.5, h: 0.5, d: 0.5, sx: 2, sz: 1, part: 'coupler' },
+    { id: 8, layer: 2, label: '2×2 磁浮翼', shape: '2x2', color: '#1565c0', x: 0, y: 1.15, z:  3.0, w: 1.75, h: 0.5, d: 1.1, sx: 2, sz: 2, part: 'frontCar' },
+    // 第 3 層：新幹線純白車身與藍金彩繪腰線（4 顆）
+    { id: 9,  layer: 3, label: '2×3 後車廂', shape: '2x3', color: '#eceff1', x: 0, y: 1.7, z: -2.0, w: 2.05, h: 0.75, d: 2.7, sx: 2, sz: 3, part: 'rearCar' },
+    { id: 10, layer: 3, label: '2×3 前車廂', shape: '2x3', color: '#eceff1', x: 0, y: 1.7, z:  1.1, w: 2.05, h: 0.75, d: 2.8, sx: 2, sz: 3, part: 'frontCar' },
+    { id: 11, layer: 3, label: '2×2 藍彩繪', shape: '2x2', color: '#1e88e5', x: 0, y: 1.7, z:  3.0, w: 1.75, h: 0.65, d: 1.1, sx: 2, sz: 2, part: 'frontCar' },
+    { id: 12, layer: 3, label: '2×1 尾燈組', shape: '2x1', color: '#ff1744', x: 0, y: 1.7, z: -3.55, w: 1.65, h: 0.6, d: 0.55, sx: 2, sz: 1, part: 'rearCar' },
+    // 第 4 層：全景藍光觀景窗與子彈頭鼻錐（5 顆）
+    { id: 13, layer: 4, label: '2×3 後車窗', shape: '2x3', color: '#00b0ff', x: 0, y: 2.45, z: -2.0, w: 1.95, h: 0.7, d: 2.6, sx: 2, sz: 3, part: 'rearCar' },
+    { id: 14, layer: 4, label: '2×3 前車窗', shape: '2x3', color: '#00b0ff', x: 0, y: 2.45, z:  1.0, w: 1.95, h: 0.7, d: 2.6, sx: 2, sz: 3, part: 'frontCar' },
+    { id: 15, layer: 4, label: '2×2 流線頭', shape: '2x2', color: '#ffffff', x: 0, y: 2.35, z:  2.85, w: 1.65, h: 0.6, d: 1.2, sx: 2, sz: 2, part: 'frontCar' },
+    { id: 16, layer: 4, label: '1×2 尖鼻錐', shape: '1x2', color: '#ffd600', x: 0, y: 1.75, z:  4.05, w: 1.1, h: 0.55, d: 1.15, sx: 1, sz: 2, part: 'frontCar' },
+    { id: 17, layer: 4, label: '2×1 貫通門', shape: '2x1', color: '#37474f', x: 0, y: 2.45, z: -0.5, w: 1.5, h: 0.7, d: 0.45, sx: 2, sz: 1, part: 'coupler' },
+    // 第 5 層：流線型車頂蓋板與駕駛艙罩（4 顆）
+    { id: 18, layer: 5, label: '2×3 後車頂', shape: '2x3', color: '#ffffff', x: 0, y: 3.15, z: -2.0, w: 1.85, h: 0.55, d: 2.6, sx: 2, sz: 3, part: 'rearCar' },
+    { id: 19, layer: 5, label: '2×3 前車頂', shape: '2x3', color: '#ffffff', x: 0, y: 3.15, z:  0.9, w: 1.85, h: 0.55, d: 2.5, sx: 2, sz: 3, part: 'frontCar' },
+    { id: 20, layer: 5, label: '2×2 駕駛窗', shape: '2x2', color: '#1a237e', x: 0, y: 2.95, z:  2.55, w: 1.5, h: 0.55, d: 1.05, sx: 2, sz: 2, part: 'frontCar' },
+    { id: 21, layer: 5, label: '2×1 尾翼蓋', shape: '2x1', color: '#1e88e5', x: 0, y: 3.15, z: -3.45, w: 1.45, h: 0.45, d: 0.5, sx: 2, sz: 1, part: 'rearCar' },
+    // 第 6 層：空氣力學整流罩與集電弓基座（3 顆）
+    { id: 22, layer: 6, label: '2×2 整流罩', shape: '2x2', color: '#1e88e5', x: 0, y: 3.7, z:  0.4, w: 1.35, h: 0.42, d: 1.6, sx: 2, sz: 2, part: 'frontCar' },
+    { id: 23, layer: 6, label: '2×2 集電座', shape: '2x2', color: '#cfd8dc', x: 0, y: 3.7, z: -1.8, w: 1.35, h: 0.42, d: 1.5, sx: 2, sz: 2, part: 'rearCar' },
+    { id: 24, layer: 6, label: '1×2 光速條', shape: '1x2', color: '#00e5ff', x: 0, y: 3.7, z: -3.0, w: 0.75, h: 0.38, d: 1.0, sx: 1, sz: 2, part: 'rearCar' },
+    // 第 7 層：超導集電弓與衛星天線（2 顆）
+    { id: 25, layer: 7, label: '2×1 集電弓', shape: '2x1', color: '#ffab00', x: 0, y: 4.12, z: -1.8, w: 1.45, h: 0.45, d: 0.55, sx: 2, sz: 1, part: 'rearCar' },
+    { id: 26, layer: 7, label: '1×1 導航儀', shape: '1x1', color: '#ff1744', x: 0, y: 4.12, z:  0.4, w: 0.65, h: 0.45, d: 0.65, sx: 1, sz: 1, part: 'frontCar' }
+  ];
+  // 第 4 關造型 C（編號 8）：⛩️ 雲端天空神殿（26 顆積木，7 層）
+  const LEVEL8_BLOCKS = [
+    // 第 1 層：雲海浮空基座與黃金結界陣（4 顆）
+    { id: 1, layer: 1, label: '2×3 雲白基', shape: '2x3', color: '#eceff1', x: -1.4, y: 0, z: 0, w: 2.3, h: 0.65, d: 3.2, sx: 2, sz: 3, part: 'cloud' },
+    { id: 2, layer: 1, label: '2×3 雲白基', shape: '2x3', color: '#eceff1', x:  1.4, y: 0, z: 0, w: 2.3, h: 0.65, d: 3.2, sx: 2, sz: 3, part: 'cloud' },
+    { id: 3, layer: 1, label: '2×2 黃金陣', shape: '2x2', color: '#ffd600', x: 0, y: 0.65, z: 1.65, w: 1.8, h: 0.4, d: 1.1, sx: 2, sz: 2, part: 'seal' },
+    { id: 4, layer: 1, label: '4×2 石階台', shape: '4x2', color: '#90a4ae', x: 0, y: 0.65, z: 0, w: 3.4, h: 0.55, d: 2.4, sx: 4, sz: 2, part: 'base' },
+    // 第 2 層：朱紅鳥居大門與神殿廊柱（4 顆）
+    { id: 5, layer: 2, label: '1×1 鳥居柱', shape: '1x1', color: '#d32f2f', x: -1.25, y: 1.05, z: 1.75, w: 0.6, h: 1.45, d: 0.6, sx: 1, sz: 1, part: 'torii' },
+    { id: 6, layer: 2, label: '1×1 鳥居柱', shape: '1x1', color: '#d32f2f', x:  1.25, y: 1.05, z: 1.75, w: 0.6, h: 1.45, d: 0.6, sx: 1, sz: 1, part: 'torii' },
+    { id: 7, layer: 2, label: '2×3 神殿廳', shape: '2x3', color: '#fff8e1', x: -0.95, y: 1.2, z: -0.25, w: 1.65, h: 1.35, d: 2.1, sx: 2, sz: 3, part: 'hall' },
+    { id: 8, layer: 2, label: '2×3 神殿廳', shape: '2x3', color: '#fff8e1', x:  0.95, y: 1.2, z: -0.25, w: 1.65, h: 1.35, d: 2.1, sx: 2, sz: 3, part: 'hall' },
+    // 第 3 層：鳥居橫樑與第一層飛簷屋頂（5 顆）
+    { id: 9,  layer: 3, label: '4×2 鳥居樑', shape: '4x2', color: '#b71c1c', x: 0, y: 2.5, z: 1.75, w: 3.2, h: 0.5, d: 0.85, sx: 4, sz: 2, part: 'torii' },
+    { id: 10, layer: 3, label: '1×1 鳥居額', shape: '1x1', color: '#ffd600', x: 0, y: 2.35, z: 1.9, w: 0.65, h: 0.55, d: 0.4, sx: 1, sz: 1, part: 'torii' },
+    { id: 11, layer: 3, label: '4×2 一層簷', shape: '4x2', color: '#1a237e', x: 0, y: 2.55, z: -0.25, w: 3.9, h: 0.55, d: 2.6, sx: 4, sz: 2, part: 'roof1' },
+    { id: 12, layer: 3, label: '1×2 左飛角', shape: '1x2', color: '#ffab00', x: -2.25, y: 2.75, z: -0.25, w: 0.75, h: 0.45, d: 1.3, sx: 1, sz: 2, part: 'roof1' },
+    { id: 13, layer: 3, label: '1×2 右飛角', shape: '1x2', color: '#ffab00', x:  2.25, y: 2.75, z: -0.25, w: 0.75, h: 0.45, d: 1.3, sx: 1, sz: 2, part: 'roof1' },
+    // 第 4 層：神殿二樓聖閣與浮空光球（4 顆）
+    { id: 14, layer: 4, label: '2×2 聖閣壁', shape: '2x2', color: '#d32f2f', x: 0, y: 3.1, z: -0.25, w: 2.4, h: 1.15, d: 1.85, sx: 2, sz: 2, part: 'hall2' },
+    { id: 15, layer: 4, label: '2×1 金窗櫺', shape: '2x1', color: '#ffd600', x: 0, y: 3.35, z: 0.75, w: 1.4, h: 0.65, d: 0.35, sx: 2, sz: 1, part: 'hall2' },
+    { id: 16, layer: 4, label: '1×1 左神光', shape: '1x1', color: '#00e5ff', x: -2.55, y: 3.55, z: 1.15, w: 0.65, h: 0.65, d: 0.65, sx: 1, sz: 1, part: 'orb' },
+    { id: 17, layer: 4, label: '1×1 右神光', shape: '1x1', color: '#00e5ff', x:  2.55, y: 3.55, z: 1.15, w: 0.65, h: 0.65, d: 0.65, sx: 1, sz: 1, part: 'orb' },
+    // 第 5 層：第二層重簷大屋頂（3 顆）
+    { id: 18, layer: 5, label: '4×2 二層簷', shape: '4x2', color: '#283593', x: 0, y: 4.25, z: -0.25, w: 3.1, h: 0.55, d: 2.2, sx: 4, sz: 2, part: 'roof2' },
+    { id: 19, layer: 5, label: '1×2 左金角', shape: '1x2', color: '#ffd600', x: -1.85, y: 4.45, z: -0.25, w: 0.68, h: 0.42, d: 1.1, sx: 1, sz: 2, part: 'roof2' },
+    { id: 20, layer: 5, label: '1×2 右金角', shape: '1x2', color: '#ffd600', x:  1.85, y: 4.45, z: -0.25, w: 0.68, h: 0.42, d: 1.1, sx: 1, sz: 2, part: 'roof2' },
+    // 第 6 層：天界頂閣與第三層飛簷（4 顆）
+    { id: 21, layer: 6, label: '2×2 天界閣', shape: '2x2', color: '#fff8e1', x: 0, y: 4.8, z: -0.25, w: 1.55, h: 0.85, d: 1.4, sx: 2, sz: 2, part: 'topHall' },
+    { id: 22, layer: 6, label: '2×2 頂層簷', shape: '2x2', color: '#1a237e', x: 0, y: 5.65, z: -0.25, w: 2.2, h: 0.5, d: 1.75, sx: 2, sz: 2, part: 'roof3' },
+    { id: 23, layer: 6, label: '1×1 頂左角', shape: '1x1', color: '#ffab00', x: -1.25, y: 5.82, z: -0.25, w: 0.5, h: 0.38, d: 0.65, sx: 1, sz: 1, part: 'roof3' },
+    { id: 24, layer: 6, label: '1×1 頂右角', shape: '1x1', color: '#ffab00', x:  1.25, y: 5.82, z: -0.25, w: 0.5, h: 0.38, d: 0.65, sx: 1, sz: 1, part: 'roof3' },
+    // 第 7 層：黃金相輪寶塔尖頂（2 顆）
+    { id: 25, layer: 7, label: '1×1 黃金座', shape: '1x1', color: '#fbc02d', x: 0, y: 6.15, z: -0.25, w: 0.9, h: 0.55, d: 0.9, sx: 1, sz: 1, part: 'spire' },
+    { id: 26, layer: 7, label: '1×1 寶珠尖', shape: '1x1', color: '#00e5ff', x: 0, y: 6.7, z: -0.25, w: 0.58, h: 0.8, d: 0.58, sx: 1, sz: 1, part: 'spire' }
+  ];
+  // 第 5 關造型 9：🦄 聖光獨角天馬（30 顆積木，8 層）
+  const LEVEL9_BLOCKS = [
+    // 第 1 層：四隻黄金聖蹄（4 顆）
+    { id: 1, layer: 1, label: '1×2 左前蹄', shape: '1x2', color: '#ffd600', x: -1.15, y: 0, z:  1.45, w: 0.9, h: 0.65, d: 1.15, sx: 1, sz: 2, part: 'frontLeg' },
+    { id: 2, layer: 1, label: '1×2 右前蹄', shape: '1x2', color: '#ffd600', x:  1.15, y: 0, z:  1.45, w: 0.9, h: 0.65, d: 1.15, sx: 1, sz: 2, part: 'frontLeg' },
+    { id: 3, layer: 1, label: '1×2 左後蹄', shape: '1x2', color: '#ffab00', x: -1.25, y: 0, z: -1.45, w: 0.95, h: 0.65, d: 1.2, sx: 1, sz: 2, part: 'backLeg' },
+    { id: 4, layer: 1, label: '1×2 右後蹄', shape: '1x2', color: '#ffab00', x:  1.25, y: 0, z: -1.45, w: 0.95, h: 0.65, d: 1.2, sx: 1, sz: 2, part: 'backLeg' },
+    // 第 2 層：修長純白四肢小腿（4 顆）
+    { id: 5, layer: 2, label: '1×1 左前腿', shape: '1x1', color: '#ffffff', x: -1.15, y: 0.65, z:  1.4, w: 0.85, h: 1.25, d: 0.85, sx: 1, sz: 1, part: 'frontLeg' },
+    { id: 6, layer: 2, label: '1×1 右前腿', shape: '1x1', color: '#ffffff', x:  1.15, y: 0.65, z:  1.4, w: 0.85, h: 1.25, d: 0.85, sx: 1, sz: 1, part: 'frontLeg' },
+    { id: 7, layer: 2, label: '1×1 左後腿', shape: '1x1', color: '#f5f5f5', x: -1.25, y: 0.65, z: -1.4, w: 0.9, h: 1.25, d: 0.95, sx: 1, sz: 1, part: 'backLeg' },
+    { id: 8, layer: 2, label: '1×1 右後腿', shape: '1x1', color: '#f5f5f5', x:  1.25, y: 0.65, z: -1.4, w: 0.9, h: 1.25, d: 0.95, sx: 1, sz: 1, part: 'backLeg' },
+    // 第 3 層：銀白胸腹與三節彩虹長尾（5 顆）
+    { id: 9,  layer: 3, label: '4×2 天馬腹', shape: '4x2', color: '#eceff1', x: 0, y: 1.9, z: 0.0, w: 2.1, h: 0.85, d: 3.3, sx: 4, sz: 2, part: 'torso' },
+    { id: 10, layer: 3, label: '2×1 粉尾根', shape: '2x1', color: '#f48fb1', x: 0, y: 2.1, z: -2.05, w: 1.15, h: 0.75, d: 0.95, sx: 2, sz: 1, part: 'tail', wag: 1 },
+    { id: 11, layer: 3, label: '1×2 紫尾中', shape: '1x2', color: '#ce93d8', x: 0, y: 1.95, z: -2.95, w: 0.9, h: 0.85, d: 1.05, sx: 1, sz: 2, part: 'tail', wag: 2 },
+    { id: 12, layer: 3, label: '1×2 藍尾梢', shape: '1x2', color: '#81d4fa', x: 0, y: 1.75, z: -3.85, w: 0.75, h: 0.85, d: 1.0, sx: 1, sz: 2, part: 'tail', wag: 3 },
+    { id: 13, layer: 3, label: '2×1 聖光胸', shape: '2x1', color: '#00e5ff', x: 0, y: 2.05, z: 1.85, w: 1.35, h: 0.75, d: 0.55, sx: 2, sz: 1, part: 'torso' },
+    // 第 4 層：流線馬背與黃金鞍飾（3 顆）
+    { id: 14, layer: 4, label: '4×2 純白軀', shape: '4x2', color: '#ffffff', x: 0, y: 2.75, z: 0.05, w: 2.25, h: 1.15, d: 3.4, sx: 4, sz: 2, part: 'torso' },
+    { id: 15, layer: 4, label: '2×2 黃金鞍', shape: '2x2', color: '#ffd600', x: 0, y: 3.9, z: -0.25, w: 1.65, h: 0.42, d: 1.45, sx: 2, sz: 2, part: 'torso' },
+    { id: 16, layer: 4, label: '2×1 頸基座', shape: '2x1', color: '#f5f5f5', x: 0, y: 3.55, z: 1.55, w: 1.3, h: 0.85, d: 0.95, sx: 2, sz: 1, part: 'neck' },
+    // 第 5 層：展開聖潔大羽翼（6 顆）
+    { id: 17, layer: 5, label: '2×3 左內翼', shape: '2x3', color: '#ffffff', x: -2.15, y: 3.65, z: 0.1, w: 2.1, h: 0.48, d: 2.2, sx: 2, sz: 3, part: 'leftWing' },
+    { id: 18, layer: 5, label: '2×3 右內翼', shape: '2x3', color: '#ffffff', x:  2.15, y: 3.65, z: 0.1, w: 2.1, h: 0.48, d: 2.2, sx: 2, sz: 3, part: 'rightWing' },
+    { id: 19, layer: 5, label: '2×3 左外翼', shape: '2x3', color: '#e1f5fe', x: -3.95, y: 4.05, z: -0.25, w: 1.75, h: 0.42, d: 2.5, sx: 2, sz: 3, part: 'leftWing' },
+    { id: 20, layer: 5, label: '2×3 右外翼', shape: '2x3', color: '#e1f5fe', x:  3.95, y: 4.05, z: -0.25, w: 1.75, h: 0.42, d: 2.5, sx: 2, sz: 3, part: 'rightWing' },
+    { id: 21, layer: 5, label: '1×2 左金羽', shape: '1x2', color: '#ffd600', x: -2.4, y: 4.13, z: 0.85, w: 1.4, h: 0.35, d: 0.65, sx: 1, sz: 2, part: 'leftWing' },
+    { id: 22, layer: 5, label: '1×2 右金羽', shape: '1x2', color: '#ffd600', x:  2.4, y: 4.13, z: 0.85, w: 1.4, h: 0.35, d: 0.65, sx: 1, sz: 2, part: 'rightWing' },
+    // 第 6 層：優雅天馬頸與彩虹鬃毛（3 顆）
+    { id: 23, layer: 6, label: '2×1 天馬頸', shape: '2x1', color: '#ffffff', x: 0, y: 4.4, z: 1.85, w: 1.2, h: 1.25, d: 1.0, sx: 2, sz: 1, part: 'neck' },
+    { id: 24, layer: 6, label: '1×1 粉鬃毛', shape: '1x1', color: '#f06292', x: 0, y: 4.55, z: 1.2, w: 0.55, h: 1.15, d: 0.55, sx: 1, sz: 1, part: 'neck' },
+    { id: 25, layer: 6, label: '1×1 紫鬃毛', shape: '1x1', color: '#ba68c8', x: 0, y: 5.55, z: 1.4, w: 0.55, h: 0.85, d: 0.55, sx: 1, sz: 1, part: 'head' },
+    // 第 7 層：駿馬頭顱、白銀吻部與雙耳（3 顆）
+    { id: 26, layer: 7, label: '2×2 天馬頭', shape: '2x2', color: '#ffffff', x: 0, y: 5.65, z: 2.15, w: 1.35, h: 1.05, d: 1.35, sx: 2, sz: 2, part: 'head' },
+    { id: 27, layer: 7, label: '1×2 銀吻部', shape: '1x2', color: '#eceff1', x: 0, y: 5.55, z: 3.1, w: 0.95, h: 0.75, d: 0.95, sx: 1, sz: 2, part: 'head' },
+    { id: 28, layer: 7, label: '2×1 雙精靈耳', shape: '2x1', color: '#f8bbd0', x: 0, y: 6.7, z: 1.8, w: 1.15, h: 0.55, d: 0.45, sx: 2, sz: 1, part: 'head' },
+    // 第 8 層：螺旋黃金獨角與星輝頂尖（2 顆）
+    { id: 29, layer: 8, label: '1×1 黃金角座', shape: '1x1', color: '#fbc02d', x: 0, y: 6.7, z: 2.55, w: 0.52, h: 0.85, d: 0.52, sx: 1, sz: 1, part: 'head' },
+    { id: 30, layer: 8, label: '1×1 星輝角尖', shape: '1x1', color: '#00e5ff', x: 0, y: 7.55, z: 2.75, w: 0.36, h: 0.8, d: 0.36, sx: 1, sz: 1, part: 'head' }
+  ];
+  // 第 5 關造型 10：🤖 銀河星艦機甲（30 顆積木，8 層）
+  const LEVEL10_BLOCKS = [
+    // 第 1 層：星艦重裝推進靴底（4 顆）
+    { id: 1, layer: 1, label: '2×3 左推進靴', shape: '2x3', color: '#1a237e', x: -1.15, y: 0, z: 0.25, w: 1.5, h: 0.65, d: 2.1, sx: 2, sz: 3, part: 'leftLeg' },
+    { id: 2, layer: 1, label: '2×3 右推進靴', shape: '2x3', color: '#1a237e', x:  1.15, y: 0, z: 0.25, w: 1.5, h: 0.65, d: 2.1, sx: 2, sz: 3, part: 'rightLeg' },
+    { id: 3, layer: 1, label: '1×2 左噴射口', shape: '1x2', color: '#00e5ff', x: -1.15, y: 0.1, z: -0.95, w: 1.0, h: 0.48, d: 0.65, sx: 1, sz: 2, part: 'leftLeg' },
+    { id: 4, layer: 1, label: '1×2 右噴射口', shape: '1x2', color: '#00e5ff', x:  1.15, y: 0.1, z: -0.95, w: 1.0, h: 0.48, d: 0.65, sx: 1, sz: 2, part: 'rightLeg' },
+    // 第 2 層：鈦合金雙腿與膝部裝甲（4 顆）
+    { id: 5, layer: 2, label: '2×2 左機甲腿', shape: '2x2', color: '#eceff1', x: -1.15, y: 0.65, z: 0.1, w: 1.35, h: 1.45, d: 1.45, sx: 2, sz: 2, part: 'leftLeg' },
+    { id: 6, layer: 2, label: '2×2 右機甲腿', shape: '2x2', color: '#eceff1', x:  1.15, y: 0.65, z: 0.1, w: 1.35, h: 1.45, d: 1.45, sx: 2, sz: 2, part: 'rightLeg' },
+    { id: 7, layer: 2, label: '1×2 左金膝甲', shape: '1x2', color: '#ffd600', x: -1.15, y: 1.4, z: 0.95, w: 1.1, h: 0.65, d: 0.45, sx: 1, sz: 2, part: 'leftLeg' },
+    { id: 8, layer: 2, label: '1×2 右金膝甲', shape: '1x2', color: '#ffd600', x:  1.15, y: 1.4, z: 0.95, w: 1.1, h: 0.65, d: 0.45, sx: 1, sz: 2, part: 'rightLeg' },
+    // 第 3 層：重裝腰部裙甲與推進尾翼（4 顆）
+    { id: 9,  layer: 3, label: '4×2 星艦腰甲', shape: '4x2', color: '#263238', x: 0, y: 2.1, z: 0.1, w: 3.1, h: 0.85, d: 1.75, sx: 4, sz: 2, part: 'torso' },
+    { id: 10, layer: 3, label: '1×2 左側裙甲', shape: '1x2', color: '#1e88e5', x: -1.75, y: 2.0, z: 0.1, w: 0.55, h: 0.95, d: 1.3, sx: 1, sz: 2, part: 'torso' },
+    { id: 11, layer: 3, label: '1×2 右側裙甲', shape: '1x2', color: '#1e88e5', x:  1.75, y: 2.0, z: 0.1, w: 0.55, h: 0.95, d: 1.3, sx: 1, sz: 2, part: 'torso' },
+    { id: 12, layer: 3, label: '2×1 後推進器', shape: '2x1', color: '#ffab00', x: 0, y: 2.2, z: -1.05, w: 1.8, h: 0.75, d: 0.65, sx: 2, sz: 1, part: 'torso' },
+    // 第 4 層：星核反應爐胸甲與星艦翼背（4 顆）
+    { id: 13, layer: 4, label: '4×2 銀河胸甲', shape: '4x2', color: '#1565c0', x: 0, y: 2.95, z: 0.1, w: 3.3, h: 1.45, d: 1.9, sx: 4, sz: 2, part: 'torso' },
+    { id: 14, layer: 4, label: '2×1 星核反應', shape: '2x1', color: '#00e5ff', x: 0, y: 3.25, z: 1.15, w: 1.35, h: 0.95, d: 0.42, sx: 2, sz: 1, part: 'torso' },
+    { id: 15, layer: 4, label: '2×3 左星艦翼', shape: '2x3', color: '#37474f', x: -2.45, y: 3.55, z: -1.15, w: 2.3, h: 0.48, d: 1.6, sx: 2, sz: 3, part: 'torso' },
+    { id: 16, layer: 4, label: '2×3 右星艦翼', shape: '2x3', color: '#37474f', x:  2.45, y: 3.55, z: -1.15, w: 2.3, h: 0.48, d: 1.6, sx: 2, sz: 3, part: 'torso' },
+    // 第 5 層：機甲雙臂、能量盾牌與光束巨劍（6 顆）
+    { id: 17, layer: 5, label: '2×2 左重裝臂', shape: '2x2', color: '#eceff1', x: -2.25, y: 2.55, z: 0.15, w: 1.1, h: 1.55, d: 1.1, sx: 2, sz: 2, part: 'leftArm' },
+    { id: 18, layer: 5, label: '2×2 右重裝臂', shape: '2x2', color: '#eceff1', x:  2.25, y: 2.55, z: 0.15, w: 1.1, h: 1.55, d: 1.1, sx: 2, sz: 2, part: 'rightArm' },
+    { id: 19, layer: 5, label: '1×2 能量盾牌', shape: '1x2', color: '#ffd600', x: -2.95, y: 2.45, z: 0.55, w: 0.45, h: 1.75, d: 1.35, sx: 1, sz: 2, part: 'leftArm' },
+    { id: 20, layer: 5, label: '1×1 劍柄護手', shape: '1x1', color: '#ffab00', x:  2.25, y: 2.45, z: 1.05, w: 0.75, h: 0.55, d: 0.85, sx: 1, sz: 1, part: 'rightArm' },
+    { id: 21, layer: 5, label: '1×2 光束劍身', shape: '1x2', color: '#00e5ff', x:  2.25, y: 2.6, z: 2.25, w: 0.42, h: 0.55, d: 1.65, sx: 1, sz: 2, part: 'rightArm' },
+    { id: 22, layer: 5, label: '1×1 光束劍尖', shape: '1x1', color: '#84ffff', x:  2.25, y: 2.65, z: 3.4, w: 0.32, h: 0.42, d: 0.8, sx: 1, sz: 1, part: 'rightArm' },
+    // 第 6 層：巨型雙肩甲與雙肩粒子砲（4 顆）
+    { id: 23, layer: 6, label: '2×2 左重肩甲', shape: '2x2', color: '#d32f2f', x: -2.25, y: 3.95, z: 0.1, w: 1.35, h: 0.9, d: 1.45, sx: 2, sz: 2, part: 'leftArm' },
+    { id: 24, layer: 6, label: '2×2 右重肩甲', shape: '2x2', color: '#d32f2f', x:  2.25, y: 3.95, z: 0.1, w: 1.35, h: 0.9, d: 1.45, sx: 2, sz: 2, part: 'rightArm' },
+    { id: 25, layer: 6, label: '1×2 左粒子砲', shape: '1x2', color: '#ff1744', x: -2.25, y: 4.85, z: 0.35, w: 0.65, h: 0.55, d: 1.75, sx: 1, sz: 2, part: 'leftArm' },
+    { id: 26, layer: 6, label: '1×2 右粒子砲', shape: '1x2', color: '#ff1744', x:  2.25, y: 4.85, z: 0.35, w: 0.65, h: 0.55, d: 1.75, sx: 1, sz: 2, part: 'rightArm' },
+    // 第 7 層：星艦指揮官頭盔與光學護目鏡（2 顆）
+    { id: 27, layer: 7, label: '2×2 機甲頭盔', shape: '2x2', color: '#ffffff', x: 0, y: 4.4, z: 0.15, w: 1.55, h: 1.25, d: 1.55, sx: 2, sz: 2, part: 'head', face: 'robot' },
+    { id: 28, layer: 7, label: '2×1 能量面罩', shape: '2x1', color: '#00e5ff', x: 0, y: 4.75, z: 0.95, w: 1.35, h: 0.42, d: 0.3, sx: 2, sz: 1, part: 'head' },
+    // 第 8 層：黃金 V 字指揮天線冠冕（2 顆）
+    { id: 29, layer: 8, label: '2×1 黃金V冠', shape: '2x1', color: '#ffd600', x: 0, y: 5.65, z: 0.35, w: 1.95, h: 0.52, d: 0.45, sx: 2, sz: 1, part: 'head' },
+    { id: 30, layer: 8, label: '1×1 頂部信標', shape: '1x1', color: '#ff1744', x: 0, y: 6.17, z: 0.15, w: 0.52, h: 0.55, d: 0.52, sx: 1, sz: 1, part: 'head' }
+  ];
+  // 第 5 關造型 11：🔥 涅槃火鳳凰（30 顆積木，8 層）
+  const LEVEL11_BLOCKS = [
+    // 第 1 層：烈焰聖壇基座與赤金鳳爪（4 顆）
+    { id: 1, layer: 1, label: '2×3 烈焰底座', shape: '2x3', color: '#bf360c', x: -1.1, y: 0, z: 0, w: 2.0, h: 0.55, d: 2.6, sx: 2, sz: 3, part: 'base' },
+    { id: 2, layer: 1, label: '2×3 烈焰底座', shape: '2x3', color: '#bf360c', x:  1.1, y: 0, z: 0, w: 2.0, h: 0.55, d: 2.6, sx: 2, sz: 3, part: 'base' },
+    { id: 3, layer: 1, label: '1×2 左黃金爪', shape: '1x2', color: '#ffd600', x: -0.95, y: 0.55, z: 0.35, w: 0.85, h: 0.65, d: 1.25, sx: 1, sz: 2, part: 'body' },
+    { id: 4, layer: 1, label: '1×2 右黃金爪', shape: '1x2', color: '#ffd600', x:  0.95, y: 0.55, z: 0.35, w: 0.85, h: 0.65, d: 1.25, sx: 1, sz: 2, part: 'body' },
+    // 第 2 層：鳳凰下腹與三道五彩長尾翎（5 顆）
+    { id: 5, layer: 2, label: '2×3 赤紅鳳腹', shape: '2x3', color: '#d32f2f', x: 0, y: 1.2, z: 0.05, w: 1.95, h: 0.95, d: 2.5, sx: 2, sz: 3, part: 'body' },
+    { id: 6, layer: 2, label: '1×2 尾翎基座', shape: '1x2', color: '#ff6f00', x: 0, y: 1.45, z: -1.65, w: 1.25, h: 0.6, d: 1.1, sx: 1, sz: 2, part: 'tail', wag: 1 },
+    { id: 7, layer: 2, label: '1×2 左彩尾翎', shape: '1x2', color: '#ffd600', x: -1.05, y: 1.35, z: -2.75, w: 0.75, h: 0.48, d: 1.65, sx: 1, sz: 2, part: 'tail', wag: 1.8 },
+    { id: 8, layer: 2, label: '1×2 中烈焰翎', shape: '1x2', color: '#ff1744', x:  0,    y: 1.55, z: -3.15, w: 0.85, h: 0.52, d: 1.95, sx: 1, sz: 2, part: 'tail', wag: 2.2 },
+    { id: 9, layer: 2, label: '1×2 右彩尾翎', shape: '1x2', color: '#00e5ff', x:  1.05, y: 1.35, z: -2.75, w: 0.75, h: 0.48, d: 1.65, sx: 1, sz: 2, part: 'tail', wag: 1.8 },
+    // 第 3 層：朱紅鳳軀與黃金胸羽（3 顆）
+    { id: 10, layer: 3, label: '4×2 朱紅鳳軀', shape: '4x2', color: '#e53935', x: 0, y: 2.15, z: 0.1, w: 2.2, h: 1.15, d: 2.65, sx: 4, sz: 2, part: 'body' },
+    { id: 11, layer: 3, label: '2×1 黃金胸甲', shape: '2x1', color: '#ffab00', x: 0, y: 2.35, z: 1.5, w: 1.45, h: 0.85, d: 0.55, sx: 2, sz: 1, part: 'body' },
+    { id: 12, layer: 3, label: '1×1 鳳心火核', shape: '1x1', color: '#00e5ff', x: 0, y: 2.45, z: 1.8, w: 0.65, h: 0.55, d: 0.35, sx: 1, sz: 1, part: 'body' },
+    // 第 4 層：展開烈焰內雙翼（4 顆）
+    { id: 13, layer: 4, label: '2×3 左赤金翼', shape: '2x3', color: '#ff6f00', x: -2.15, y: 2.95, z: 0.0, w: 2.15, h: 0.48, d: 2.2, sx: 2, sz: 3, part: 'leftWing' },
+    { id: 14, layer: 4, label: '2×3 右赤金翼', shape: '2x3', color: '#ff6f00', x:  2.15, y: 2.95, z: 0.0, w: 2.15, h: 0.48, d: 2.2, sx: 2, sz: 3, part: 'rightWing' },
+    { id: 15, layer: 4, label: '1×2 左金羽飾', shape: '1x2', color: '#ffd600', x: -2.25, y: 3.43, z: 0.65, w: 1.55, h: 0.35, d: 0.7, sx: 1, sz: 2, part: 'leftWing' },
+    { id: 16, layer: 4, label: '1×2 右金羽飾', shape: '1x2', color: '#ffd600', x:  2.25, y: 3.43, z: 0.65, w: 1.55, h: 0.35, d: 0.7, sx: 1, sz: 2, part: 'rightWing' },
+    // 第 5 層：展翅高飛外羽翼與火焰翼尖（4 顆）
+    { id: 17, layer: 5, label: '2×3 左烈焰翼', shape: '2x3', color: '#d32f2f', x: -4.05, y: 3.45, z: -0.35, w: 1.85, h: 0.45, d: 2.45, sx: 2, sz: 3, part: 'leftWing' },
+    { id: 18, layer: 5, label: '2×3 右烈焰翼', shape: '2x3', color: '#d32f2f', x:  4.05, y: 3.45, z: -0.35, w: 1.85, h: 0.45, d: 2.45, sx: 2, sz: 3, part: 'rightWing' },
+    { id: 19, layer: 5, label: '1×2 左金翼尖', shape: '1x2', color: '#ffd600', x: -5.25, y: 3.85, z: -0.65, w: 0.95, h: 0.38, d: 1.45, sx: 1, sz: 2, part: 'leftWing' },
+    { id: 20, layer: 5, label: '1×2 右金翼尖', shape: '1x2', color: '#ffd600', x:  5.25, y: 3.85, z: -0.65, w: 0.95, h: 0.38, d: 1.45, sx: 1, sz: 2, part: 'rightWing' },
+    // 第 6 層：修長鳳凰頸與背光火焰環（4 顆）
+    { id: 21, layer: 6, label: '2×1 鳳凰長頸', shape: '2x1', color: '#e53935', x: 0, y: 3.3, z: 1.15, w: 1.15, h: 1.35, d: 0.95, sx: 2, sz: 1, part: 'neck' },
+    { id: 22, layer: 6, label: '1×1 頸部金環', shape: '1x1', color: '#ffd600', x: 0, y: 3.85, z: 1.65, w: 0.85, h: 0.42, d: 0.45, sx: 1, sz: 1, part: 'neck' },
+    { id: 23, layer: 6, label: '1×1 左神火輪', shape: '1x1', color: '#ffab00', x: -1.55, y: 4.45, z: -0.85, w: 0.65, h: 0.65, d: 0.45, sx: 1, sz: 1, part: 'halo' },
+    { id: 24, layer: 6, label: '1×1 右神火輪', shape: '1x1', color: '#ffab00', x:  1.55, y: 4.45, z: -0.85, w: 0.65, h: 0.65, d: 0.45, sx: 1, sz: 1, part: 'halo' },
+    // 第 7 層：高貴鳳凰頭顱與黃金尖喙（3 顆）
+    { id: 25, layer: 7, label: '2×2 鳳凰頭顱', shape: '2x2', color: '#d32f2f', x: 0, y: 4.65, z: 1.35, w: 1.35, h: 1.05, d: 1.35, sx: 2, sz: 2, part: 'head' },
+    { id: 26, layer: 7, label: '1×2 黃金鳳喙', shape: '1x2', color: '#ffd600', x: 0, y: 4.75, z: 2.35, w: 0.75, h: 0.55, d: 0.95, sx: 1, sz: 2, part: 'head' },
+    { id: 27, layer: 7, label: '1×1 頂部神火', shape: '1x1', color: '#ff1744', x: 0, y: 5.55, z: -0.85, w: 0.75, h: 0.75, d: 0.45, sx: 1, sz: 1, part: 'halo' },
+    // 第 8 層：三支赤金烈焰華麗羽冠（3 顆）
+    { id: 28, layer: 8, label: '1×2 左金羽冠', shape: '1x2', color: '#ffab00', x: -0.55, y: 5.7, z: 1.05, w: 0.42, h: 0.95, d: 0.95, sx: 1, sz: 2, part: 'head' },
+    { id: 29, layer: 8, label: '1×2 中赤金冠', shape: '1x2', color: '#ffd600', x:  0,    y: 5.85, z: 1.25, w: 0.48, h: 1.15, d: 1.05, sx: 1, sz: 2, part: 'head' },
+    { id: 30, layer: 8, label: '1×2 右金羽冠', shape: '1x2', color: '#ffab00', x:  0.55, y: 5.7, z: 1.05, w: 0.42, h: 0.95, d: 0.95, sx: 1, sz: 2, part: 'head' }
+  ];
+
+  
+  
+  // 第 6 關造型 12：🚁 雷霆武裝直升機（34 顆積木，8 層）
+  const LEVEL12_BLOCKS = [
+    { id: 1, layer: 1, label: '1×2 左前滑橇', shape: '1x2', color: '#37474f', x: -1.45, y: 0, z:  1.15, w: 0.55, h: 0.38, d: 1.95, sx: 1, sz: 2, part: 'skid' },
+    { id: 2, layer: 1, label: '1×2 右前滑橇', shape: '1x2', color: '#37474f', x:  1.45, y: 0, z:  1.15, w: 0.55, h: 0.38, d: 1.95, sx: 1, sz: 2, part: 'skid' },
+    { id: 3, layer: 1, label: '1×2 左後滑橇', shape: '1x2', color: '#37474f', x: -1.45, y: 0, z: -0.95, w: 0.55, h: 0.38, d: 1.95, sx: 1, sz: 2, part: 'skid' },
+    { id: 4, layer: 1, label: '1×2 右後滑橇', shape: '1x2', color: '#37474f', x:  1.45, y: 0, z: -0.95, w: 0.55, h: 0.38, d: 1.95, sx: 1, sz: 2, part: 'skid' },
+    { id: 5, layer: 2, label: '1×1 左前支柱', shape: '1x1', color: '#90a4ae', x: -1.35, y: 0.38, z:  0.95, w: 0.45, h: 0.72, d: 0.45, sx: 1, sz: 1, part: 'skid' },
+    { id: 6, layer: 2, label: '1×1 右前支柱', shape: '1x1', color: '#90a4ae', x:  1.35, y: 0.38, z:  0.95, w: 0.45, h: 0.72, d: 0.45, sx: 1, sz: 1, part: 'skid' },
+    { id: 7, layer: 2, label: '1×1 左後支柱', shape: '1x1', color: '#90a4ae', x: -1.35, y: 0.38, z: -0.75, w: 0.45, h: 0.72, d: 0.45, sx: 1, sz: 1, part: 'skid' },
+    { id: 8, layer: 2, label: '1×1 右後支柱', shape: '1x1', color: '#90a4ae', x:  1.35, y: 0.38, z: -0.75, w: 0.45, h: 0.72, d: 0.45, sx: 1, sz: 1, part: 'skid' },
+    { id: 9, layer: 2, label: '2×3 迷彩機腹', shape: '2x3', color: '#33691e', x: 0, y: 0.85, z: 0.1, w: 2.1, h: 0.65, d: 3.1, sx: 2, sz: 3, part: 'body' },
+    { id: 10, layer: 3, label: '4×2 迷彩前艙', shape: '4x2', color: '#558b2f', x: 0, y: 1.5, z:  0.85, w: 2.35, h: 0.95, d: 1.9, sx: 4, sz: 2, part: 'body' },
+    { id: 11, layer: 3, label: '4×2 迷彩後艙', shape: '4x2', color: '#33691e', x: 0, y: 1.5, z: -0.95, w: 2.25, h: 0.95, d: 1.65, sx: 4, sz: 2, part: 'body' },
+    { id: 12, layer: 3, label: '1×2 機首機砲', shape: '1x2', color: '#263238', x: 0, y: 1.15, z:  2.25, w: 0.62, h: 0.48, d: 1.15, sx: 1, sz: 2, part: 'body' },
+    { id: 13, layer: 3, label: '2×2 尾桁前段', shape: '2x2', color: '#558b2f', x: 0, y: 1.75, z: -2.4, w: 1.25, h: 0.75, d: 1.35, sx: 2, sz: 2, part: 'tail' },
+    { id: 14, layer: 3, label: '1×2 尾桁中段', shape: '1x2', color: '#33691e', x: 0, y: 1.9, z: -3.65, w: 0.85, h: 0.62, d: 1.25, sx: 1, sz: 2, part: 'tail' },
+    { id: 15, layer: 4, label: '2×2 左短掛翼', shape: '2x2', color: '#2e7d32', x: -1.75, y: 1.85, z: -0.15, w: 1.35, h: 0.42, d: 1.15, sx: 2, sz: 2, part: 'wing' },
+    { id: 16, layer: 4, label: '2×2 右短掛翼', shape: '2x2', color: '#2e7d32', x:  1.75, y: 1.85, z: -0.15, w: 1.35, h: 0.42, d: 1.15, sx: 2, sz: 2, part: 'wing' },
+    { id: 17, layer: 4, label: '1×2 左火箭巢', shape: '1x2', color: '#ff6d00', x: -2.15, y: 1.5, z:  0.05, w: 0.78, h: 0.68, d: 1.35, sx: 1, sz: 2, part: 'wing' },
+    { id: 18, layer: 4, label: '1×2 右火箭巢', shape: '1x2', color: '#ff6d00', x:  2.15, y: 1.5, z:  0.05, w: 0.78, h: 0.68, d: 1.35, sx: 1, sz: 2, part: 'wing' },
+    { id: 19, layer: 4, label: '1×1 左飛彈頭', shape: '1x1', color: '#ff1744', x: -2.15, y: 1.6, z:  0.88, w: 0.55, h: 0.48, d: 0.45, sx: 1, sz: 1, part: 'wing' },
+    { id: 20, layer: 4, label: '1×1 右飛彈頭', shape: '1x1', color: '#ff1744', x:  2.15, y: 1.6, z:  0.88, w: 0.55, h: 0.48, d: 0.45, sx: 1, sz: 1, part: 'wing' },
+    { id: 21, layer: 5, label: '2×2 藍光座艙', shape: '2x2', color: '#00b0ff', x: 0, y: 2.45, z:  1.15, w: 1.75, h: 0.92, d: 1.45, sx: 2, sz: 2, part: 'cockpit' },
+    { id: 22, layer: 5, label: '2×1 機鼻護罩', shape: '2x1', color: '#00e5ff', x: 0, y: 2.15, z:  2.15, w: 1.35, h: 0.65, d: 0.65, sx: 2, sz: 1, part: 'cockpit' },
+    { id: 23, layer: 5, label: '1×2 垂直尾翼', shape: '1x2', color: '#558b2f', x: 0, y: 2.52, z: -3.95, w: 0.55, h: 1.25, d: 0.95, sx: 1, sz: 2, part: 'tail' },
+    { id: 24, layer: 5, label: '1×1 尾部旋翼', shape: '1x1', color: '#ffd600', x: -0.45, y: 3.15, z: -4.05, w: 0.35, h: 0.95, d: 0.35, sx: 1, sz: 1, part: 'tailRotor' },
+    { id: 25, layer: 6, label: '2×2 左渦輪艙', shape: '2x2', color: '#455a64', x: -0.85, y: 2.45, z: -0.55, w: 0.95, h: 0.85, d: 1.65, sx: 2, sz: 2, part: 'engine' },
+    { id: 26, layer: 6, label: '2×2 右渦輪艙', shape: '2x2', color: '#455a64', x:  0.85, y: 2.45, z: -0.55, w: 0.95, h: 0.85, d: 1.65, sx: 2, sz: 2, part: 'engine' },
+    { id: 27, layer: 6, label: '2×1 機頂蓋板', shape: '2x1', color: '#33691e', x: 0, y: 3.37, z:  0.65, w: 1.45, h: 0.42, d: 0.85, sx: 2, sz: 1, part: 'body' },
+    { id: 28, layer: 7, label: '1×1 旋翼主軸', shape: '1x1', color: '#263238', x: 0, y: 3.3, z: -0.25, w: 0.65, h: 0.75, d: 0.65, sx: 1, sz: 1, part: 'rotorHub' },
+    { id: 29, layer: 7, label: '2×2 黃金輪轂', shape: '2x2', color: '#ffd600', x: 0, y: 4.05, z: -0.25, w: 1.05, h: 0.38, d: 1.05, sx: 2, sz: 2, part: 'rotorHub' },
+    { id: 30, layer: 8, label: '1×2 前葉槳片', shape: '1x2', color: '#212121', x: 0, y: 4.12, z:  1.85, w: 0.58, h: 0.24, d: 3.15, sx: 1, sz: 2, part: 'mainRotor' },
+    { id: 31, layer: 8, label: '1×2 後葉槳片', shape: '1x2', color: '#212121', x: 0, y: 4.12, z: -2.35, w: 0.58, h: 0.24, d: 3.15, sx: 1, sz: 2, part: 'mainRotor' },
+    { id: 32, layer: 8, label: '2×1 左葉槳片', shape: '2x1', color: '#ffab00', x: -2.1, y: 4.12, z: -0.25, w: 3.15, h: 0.24, d: 0.58, sx: 2, sz: 1, part: 'mainRotor' },
+    { id: 33, layer: 8, label: '2×1 右葉槳片', shape: '2x1', color: '#ffab00', x:  2.1, y: 4.12, z: -0.25, w: 3.15, h: 0.24, d: 0.58, sx: 2, sz: 1, part: 'mainRotor' },
+    { id: 34, layer: 8, label: '1×1 旋翼頂帽', shape: '1x1', color: '#ff1744', x: 0, y: 4.43, z: -0.25, w: 0.55, h: 0.38, d: 0.55, sx: 1, sz: 1, part: 'rotorHub' }
+  ];
+
+
+  // 第 6 關造型 13：🏎️ 極速超跑概念車（34 顆積木，8 層）
+  const LEVEL13_BLOCKS = [
+    { id: 1, layer: 1, label: '2×3 後寬體底盤', shape: '2x3', color: '#212121', x: 0, y: 0, z: -1.45, w: 2.6, h: 0.48, d: 2.5, sx: 2, sz: 3, part: 'chassis' },
+    { id: 2, layer: 1, label: '2×3 中寬體底盤', shape: '2x3', color: '#263238', x: 0, y: 0, z:  1.05, w: 2.6, h: 0.48, d: 2.5, sx: 2, sz: 3, part: 'chassis' },
+    { id: 3, layer: 1, label: '4×2 前擾流下巴', shape: '4x2', color: '#ff1744', x: 0, y: 0, z:  2.85, w: 2.8, h: 0.42, d: 1.1, sx: 4, sz: 2, part: 'chassis' },
+    { id: 4, layer: 1, label: '4×2 後擴散器', shape: '4x2', color: '#37474f', x: 0, y: 0, z: -3.15, w: 2.7, h: 0.45, d: 0.9, sx: 4, sz: 2, part: 'chassis' },
+    { id: 5,  layer: 2, label: '1×2 左前巨輪胎', shape: '1x2', color: '#111111', x: -1.75, y: 0.1, z:  1.85, w: 0.72, h: 1.15, d: 1.25, sx: 1, sz: 2, part: 'wheel' },
+    { id: 6,  layer: 2, label: '1×2 右前巨輪胎', shape: '1x2', color: '#111111', x:  1.75, y: 0.1, z:  1.85, w: 0.72, h: 1.15, d: 1.25, sx: 1, sz: 2, part: 'wheel' },
+    { id: 7,  layer: 2, label: '1×2 左後巨輪胎', shape: '1x2', color: '#111111', x: -1.8,  y: 0.1, z: -1.85, w: 0.82, h: 1.25, d: 1.35, sx: 1, sz: 2, part: 'wheel' },
+    { id: 8,  layer: 2, label: '1×2 右後巨輪胎', shape: '1x2', color: '#111111', x:  1.8,  y: 0.1, z: -1.85, w: 0.82, h: 1.25, d: 1.35, sx: 1, sz: 2, part: 'wheel' },
+    { id: 9,  layer: 2, label: '1×1 左前金輪圈', shape: '1x1', color: '#ffd600', x: -2.12, y: 0.38, z:  1.85, w: 0.25, h: 0.58, d: 0.58, sx: 1, sz: 1, part: 'wheel' },
+    { id: 10, layer: 2, label: '1×1 右前金輪圈', shape: '1x1', color: '#ffd600', x:  2.12, y: 0.38, z:  1.85, w: 0.25, h: 0.58, d: 0.58, sx: 1, sz: 1, part: 'wheel' },
+    { id: 11, layer: 2, label: '1×1 左後金輪圈', shape: '1x1', color: '#ffd600', x: -2.22, y: 0.42, z: -1.85, w: 0.25, h: 0.65, d: 0.65, sx: 1, sz: 1, part: 'wheel' },
+    { id: 12, layer: 2, label: '1×1 右後金輪圈', shape: '1x1', color: '#ffd600', x:  2.22, y: 0.42, z: -1.85, w: 0.25, h: 0.65, d: 0.65, sx: 1, sz: 1, part: 'wheel' },
+    { id: 13, layer: 3, label: '4×2 烈焰紅車身', shape: '4x2', color: '#e53935', x: 0, y: 0.48, z:  0.0, w: 2.5, h: 0.72, d: 2.35, sx: 4, sz: 2, part: 'body' },
+    { id: 14, layer: 3, label: '2×2 引擎蓋前段', shape: '2x2', color: '#d32f2f', x: 0, y: 0.48, z:  1.95, w: 2.1, h: 0.65, d: 1.55, sx: 2, sz: 2, part: 'body' },
+    { id: 15, layer: 3, label: '2×1 進氣格柵', shape: '2x1', color: '#111111', x: 0, y: 0.45, z:  2.95, w: 1.75, h: 0.48, d: 0.55, sx: 2, sz: 1, part: 'body' },
+    { id: 16, layer: 3, label: '2×2 後引擎艙座', shape: '2x2', color: '#b71c1c', x: 0, y: 0.48, z: -1.95, w: 2.15, h: 0.78, d: 1.65, sx: 2, sz: 2, part: 'body' },
+    { id: 17, layer: 3, label: '2×1 雙排氣尾管', shape: '2x1', color: '#cfd8dc', x: 0, y: 0.52, z: -3.05, w: 1.65, h: 0.42, d: 0.55, sx: 2, sz: 1, part: 'exhaust' },
+    { id: 18, layer: 4, label: '1×1 左LED頭燈', shape: '1x1', color: '#00e5ff', x: -0.95, y: 0.88, z:  2.72, w: 0.55, h: 0.35, d: 0.45, sx: 1, sz: 1, part: 'body' },
+    { id: 19, layer: 4, label: '1×1 右LED頭燈', shape: '1x1', color: '#00e5ff', x:  0.95, y: 0.88, z:  2.72, w: 0.55, h: 0.35, d: 0.45, sx: 1, sz: 1, part: 'body' },
+    { id: 20, layer: 4, label: '1×2 黃金賽車紋', shape: '1x2', color: '#ffd600', x: 0, y: 1.13, z:  1.85, w: 0.65, h: 0.25, d: 1.45, sx: 1, sz: 2, part: 'body' },
+    { id: 21, layer: 4, label: '1×2 左側進氣口', shape: '1x2', color: '#263238', x: -1.45, y: 0.72, z: -0.65, w: 0.45, h: 0.52, d: 1.15, sx: 1, sz: 2, part: 'body' },
+    { id: 22, layer: 4, label: '1×2 右側進氣口', shape: '1x2', color: '#263238', x:  1.45, y: 0.72, z: -0.65, w: 0.45, h: 0.52, d: 1.15, sx: 1, sz: 2, part: 'body' },
+    { id: 23, layer: 5, label: '1×2 左剪刀車門', shape: '1x2', color: '#ff1744', x: -1.45, y: 1.2, z:  0.15, w: 0.38, h: 0.68, d: 1.75, sx: 1, sz: 2, part: 'leftDoor' },
+    { id: 24, layer: 5, label: '1×2 右剪刀車門', shape: '1x2', color: '#ff1744', x:  1.45, y: 1.2, z:  0.15, w: 0.38, h: 0.68, d: 1.75, sx: 1, sz: 2, part: 'rightDoor' },
+    { id: 25, layer: 5, label: '2×2 雙渦輪引擎', shape: '2x2', color: '#90a4ae', x: 0, y: 1.26, z: -1.75, w: 1.55, h: 0.58, d: 1.35, sx: 2, sz: 2, part: 'engine' },
+    { id: 26, layer: 5, label: '2×1 渦輪增壓管', shape: '2x1', color: '#ffab00', x: 0, y: 1.84, z: -1.65, w: 1.25, h: 0.35, d: 0.75, sx: 2, sz: 1, part: 'engine' },
+    { id: 27, layer: 6, label: '2×2 藍光前擋風', shape: '2x2', color: '#00b0ff', x: 0, y: 1.2, z:  0.75, w: 1.85, h: 0.78, d: 1.25, sx: 2, sz: 2, part: 'cockpit' },
+    { id: 28, layer: 6, label: '2×2 藍光座艙罩', shape: '2x2', color: '#00e5ff', x: 0, y: 1.35, z: -0.35, w: 1.75, h: 0.72, d: 1.15, sx: 2, sz: 2, part: 'cockpit' },
+    { id: 29, layer: 6, label: '2×1 超跑流線頂', shape: '2x1', color: '#e53935', x: 0, y: 2.07, z: -0.25, w: 1.55, h: 0.32, d: 0.95, sx: 2, sz: 1, part: 'cockpit' },
+    { id: 30, layer: 7, label: '1×1 左尾翼支柱', shape: '1x1', color: '#263238', x: -0.85, y: 1.26, z: -2.65, w: 0.32, h: 0.95, d: 0.45, sx: 1, sz: 1, part: 'wing' },
+    { id: 31, layer: 7, label: '1×1 右尾翼支柱', shape: '1x1', color: '#263238', x:  0.85, y: 1.26, z: -2.65, w: 0.32, h: 0.95, d: 0.45, sx: 1, sz: 1, part: 'wing' },
+    { id: 32, layer: 8, label: '4×2 碳纖維尾翼', shape: '4x2', color: '#111111', x: 0, y: 2.21, z: -2.75, w: 2.95, h: 0.25, d: 0.75, sx: 4, sz: 2, part: 'wing' },
+    { id: 33, layer: 8, label: '1×1 左尾翼端板', shape: '1x1', color: '#ff1744', x: -1.55, y: 2.15, z: -2.75, w: 0.22, h: 0.55, d: 0.85, sx: 1, sz: 1, part: 'wing' },
+    { id: 34, layer: 8, label: '1×1 右尾翼端板', shape: '1x1', color: '#ff1744', x:  1.55, y: 2.15, z: -2.75, w: 0.22, h: 0.55, d: 0.85, sx: 1, sz: 1, part: 'wing' }
+  ];
+
+  let isLevel3Unlocked = false;
+
+  let BLOCKS = LEVEL1_BLOCKS;
+  let currentLevel = null;
+const progress = {
+  1: { placedIds: [], shuffledGroups: null, selectedGroupKey: null },
+  2: { placedIds: [], shuffledGroups: null, selectedGroupKey: null },
+  3: { placedIds: [], shuffledGroups: null, selectedGroupKey: null },
+  4: { placedIds: [], shuffledGroups: null, selectedGroupKey: null },
+  5: { placedIds: [], shuffledGroups: null, selectedGroupKey: null }
+};
+
+
+  const getGroupKey = b => `${b.shape}_${b.color}`;
+
+  let placedIds = new Set(), selectedGroupKey = null, shuffledGroups = [];
+  let consecutiveErrors = 0, hintTargetId = null, errorFlashId = null, errorFlashTimer = 0, shakeOffset = 0;
+  let isCompleted = false, isDancing = false, secondWavePending = false, danceStartTime = 0, particles = [], ribbons = [];
+  let completedLevels = new Set();
+  let mainYaw = -0.42, mainPitch = 0.28, isDraggingMain = false, lastMainX = 0, lastMainY = 0, mainDragMoved = false;
+  let prevYaw = -0.45, prevPitch = 0.26, prevZoom = 1.0, prevPointers = new Map(), lastPinchDist = null, lastPrevX = 0, lastPrevY = 0;
+
+  const gameCanvas = document.getElementById('gameCanvas'), ctx = gameCanvas.getContext('2d');
+  const previewCanvas = document.getElementById('previewCanvas'), pCtx = previewCanvas.getContext('2d');
+  const trayContainer = document.getElementById('trayContainer');
+  const progressBadge = document.getElementById('progressBadge');
+  const layerBadge = document.getElementById('layerBadge');
+  const saveBadge = document.getElementById('saveBadge');
+  const toastEl = document.getElementById('toast');
+  const winBanner = document.getElementById('winBanner');
+  const paywall = document.getElementById('paywall');
+
+  let toastTimer = null;
+  function showToast(msg, dur = 2200) {
+    toastEl.textContent = msg; toastEl.style.opacity = '1';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.style.opacity = '0', dur);
+  }
+let unlockedPaidSet = new Set();
+try {
+  const savedPaid = JSON.parse(localStorage.getItem('lego_paid_set_v13') || '[]');
+  if (Array.isArray(savedPaid)) unlockedPaidSet = new Set(savedPaid);
+  if (localStorage.getItem('lego_lv3_unlocked') === '1') unlockedPaidSet.add(3);
+} catch (e) {}
+
+function savePaidSet() {
+  try { localStorage.setItem('lego_paid_set_v13', JSON.stringify(Array.from(unlockedPaidSet))); } catch (e) {}
+}
+  
+const origDance = getDanceTransform;
+getDanceTransform = function(b, time) {
+  if (isDancing && currentLevel >= 3) {
+    const t = (time - danceStartTime) * 0.006;
+    if (currentLevel === 3) {
+      return { dx: Math.sin(t * 1.6) * 0.25, dy: 0.85 + Math.sin(t * 2.2) * 0.45 + b.x * Math.sin(t * 1.6) * 0.1, dz: Math.cos(t * 2.0) * 0.22, armPitch: 0 };
+    } else if (currentLevel === 4) {
+      return { dx: b.part === 'flag' ? Math.sin(t * 4) * 0.18 : 0, dy: Math.abs(Math.sin(t * 1.8)) * 0.18, dz: 0, armPitch: 0 };
+    } else {
+      return { dx: Math.sin(t * 1.8) * 0.3, dy: 0.35 + Math.sin(t * 2.4) * 0.25 + b.z * Math.cos(t * 2.4) * 0.08, dz: 0, armPitch: 0 };
+    }
+  }
+  return origDance(b, time);
+};
+
+const origCeleb = triggerCelebration;
+triggerCelebration = function(withSound = true) {
+  origCeleb(withSound && currentLevel < 3);
+  if (withSound && currentLevel >= 3) playShuttleLaunchSound();
+};
+
+[3, 4, 5].forEach(sub => {
+  document.getElementById(`optCard_${sub}`).addEventListener('click', () => {
+    initAudio();
+    if (!unlockedPaidSet.has(sub)) {
+      unlockedPaidSet.add(sub);
+      savePaidSet();
+      refreshMenuStatus();
+      playUnlockChime();
+      paywall.classList.remove('show');
+      startLevel(sub, true);
+      const names = { 3: '合體超級戰艦', 4: '奇幻魔法城堡', 5: '星際海盜戰船' };
+      showToast(`🎉 模擬付款成功！已永久解鎖「${names[sub]}」`, 3200);
+    } else {
+      paywall.classList.remove('show');
+      startLevel(sub, true);
+    }
+  });
+});
+
+document.getElementById('relockTestBtn').addEventListener('click', () => {
+  initAudio();
+    unlockedPaidSet.clear();
+  [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].forEach(sub => {
+    progress[sub] = { placedIds: [], shuffledGroups: null, selectedGroupKey: null };
+    completedLevels.delete(sub);
+  });
+  try {
+    localStorage.removeItem('lego_paid_set_v13');
+    localStorage.removeItem('lego_lv3_unlocked');
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data.levels) [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].forEach(sub => { data.levels[sub] = progress[sub]; });
+
+      if (Array.isArray(data.completedLevels)) {
+        data.completedLevels = data.completedLevels.filter(n => n < 3);
+      }
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    }
+  } catch (e) {}
+  refreshMenuStatus();
+  playErrorSound();
+  showToast('🔄 已重置第 3、4、5、6 關所有解鎖狀態與進度！', 2200);
+});
+
+  function blocksFor(level) {
+    if (level === 2) return LEVEL2_BLOCKS;
+    if (level === 3) return LEVEL3_BLOCKS;
+    if (level === 4) return LEVEL4_BLOCKS;
+    if (level === 5) return LEVEL5_BLOCKS;
+    if (level === 6) return LEVEL6_BLOCKS;
+    if (level === 7) return LEVEL7_BLOCKS;
+    if (level === 8) return LEVEL8_BLOCKS;
+    if (level === 9) return LEVEL9_BLOCKS;
+    if (level === 10) return LEVEL10_BLOCKS;
+    if (level === 11) return LEVEL11_BLOCKS;
+
+    return LEVEL1_BLOCKS;
+  }
+
+  function countPlaced(level) {
+    const src = progress[level];
+    if (!src || !Array.isArray(src.placedIds)) return 0;
+    const valid = new Set(blocksFor(level).map(b => b.id));
+    return src.placedIds.filter(id => valid.has(id)).length;
+  }
+
+ function refreshMenuStatus() {
+  [1, 2].forEach(level => {
+    const el = document.getElementById(level === 1 ? 'lv1Status' : 'lv2Status');
+    const total = blocksFor(level).length;
+    const n = countPlaced(level);
+    if (n >= total) el.textContent = '已過關';
+    else if (completedLevels.has(level) && n === 0) el.textContent = '已過關・可再玩';
+    else if (completedLevels.has(level)) el.textContent = `已過關・進度 ${n} / ${total}`;
+    else if (n > 0) el.textContent = `進度 ${n} / ${total}`;
+    else el.textContent = '免費';
+  });
+
+  const relockBtn = document.getElementById('relockTestBtn');
+  const card = document.getElementById('lv3Card');
+  const el3 = document.getElementById('lv3Status');
+    const count = [3, 4, 5].filter(n => unlockedPaidSet.has(n)).length;
+
+  if (relockBtn) relockBtn.style.display = unlockedPaidSet.size > 0 ? 'block' : 'none';
+
+  if (count === 0) {
+    card.classList.add('locked'); card.classList.remove('unlocked-vip');
+    el3.textContent = '🔒 點擊挑選造型解鎖（0 / 3 已解鎖）';
+  } else {
+    card.classList.remove('locked'); card.classList.add('unlocked-vip');
+    el3.textContent = `✨ 已解鎖 ${count} / 3 款造型・點擊選擇遊玩`;
+  }
+  [3, 4, 5].forEach(sub => {
+    const optCard = document.getElementById(`optCard_${sub}`);
+    const optBtn = document.getElementById(`optBtn_${sub}`);
+    if (!optCard || !optBtn) return;
+    if (unlockedPaidSet.has(sub)) {
+      optCard.classList.add('unlocked');
+      const pCount = countPlaced(sub);
+      optBtn.textContent = pCount >= 22 ? '✅ 已過關・進入' : (pCount > 0 ? `▶ 繼續 (${pCount}/22)` : '▶ 立即遊玩');
+    } else {
+      optCard.classList.remove('unlocked');
+      optBtn.textContent = '🔒 禮包內含';
+    }
+  });
+}
+
+
+   function openPaywall() {
+    refreshMenuStatus();
+    paywall.classList.add('show');
+  }
+
+   function snapshotCurrent() {
+    if (!currentLevel) return;
+    progress[currentLevel] = {
+      placedIds: Array.from(placedIds),
+      shuffledGroups: shuffledGroups.slice(),
+      selectedGroupKey
+    };
+  }
+
+  function saveProgress() {
+    snapshotCurrent();
+    try {
+            const data = {
+        levels: { 1: progress[1], 2: progress[2], 3: progress[3], 4: progress[4], 5: progress[5], 6: progress[6], 7: progress[7], 8: progress[8], 9: progress[9], 10: progress[10], 11: progress[11], 12: progress[12], 13: progress[13], 14: progress[14] },
+
+        completedLevels: Array.from(completedLevels),
+        savedAt: Date.now()
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      if (saveBadge && currentLevel) {
+        saveBadge.textContent = '💾 已自動存檔';
+        saveBadge.style.transform = 'scale(1.06)';
+        setTimeout(() => { if (saveBadge) saveBadge.style.transform = 'scale(1)'; }, 220);
+      }
+    } catch (e) {}
+  }
+
+  function groupsLookValid(groups) {
+    if (!Array.isArray(groups) || groups.length === 0) return false;
+    const need = new Set(BLOCKS.map(getGroupKey));
+    if (need.size !== groups.length) return false;
+    const have = new Set(groups);
+    if (have.size !== groups.length) return false;
+    for (const k of need) if (!have.has(k)) return false;
+    return true;
+  }
+
+  function loadAllProgress() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data && data.levels) {
+          [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].forEach(level => {
+            const src = data.levels[level];
+            if (!src) return;
+            progress[level] = {
+              placedIds: Array.isArray(src.placedIds) ? src.placedIds : [],
+              shuffledGroups: Array.isArray(src.shuffledGroups) ? src.shuffledGroups : null,
+              selectedGroupKey: src.selectedGroupKey || null
+            };
+          });
+        }
+        if (data && Array.isArray(data.completedLevels)) completedLevels = new Set(data.completedLevels);
+        return;
+      }
+      const legacyRaw = localStorage.getItem(LEGACY_KEY);
+      if (!legacyRaw) return;
+      const old = JSON.parse(legacyRaw);
+      if (!old || !Array.isArray(old.placedIds)) return;
+      progress[1] = {
+        placedIds: old.placedIds,
+        shuffledGroups: Array.isArray(old.shuffledGroups) ? old.shuffledGroups : null,
+        selectedGroupKey: old.selectedGroupKey || null
+      };
+      if (Array.isArray(old.completedLevels)) completedLevels = new Set(old.completedLevels.filter(n => n === 1));
+    } catch (e) {}
+  }
+
+  function applyProgress(level) {
+    const src = progress[level] || {};
+    const validIds = new Set(BLOCKS.map(b => b.id));
+    placedIds = new Set((src.placedIds || []).filter(id => validIds.has(id)));
+    if (groupsLookValid(src.shuffledGroups)) shuffledGroups = src.shuffledGroups.slice();
+    else buildShuffledGroups();
+    selectedGroupKey = shuffledGroups.includes(src.selectedGroupKey) ? src.selectedGroupKey : (shuffledGroups[0] || null);
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    gameCanvas.width = window.innerWidth * dpr; gameCanvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = previewCanvas.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      previewCanvas.width = r.width * dpr; previewCanvas.height = r.height * dpr;
+      pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+  window.addEventListener('resize', resize);
+
+  function buildShuffledGroups() {
+    const keys = [];
+    BLOCKS.forEach(b => { const k = getGroupKey(b); if (!keys.includes(k)) keys.push(k); });
+    for (let i = keys.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [keys[i], keys[j]] = [keys[j], keys[i]];
+    }
+    shuffledGroups = keys;
+  }
+
+  function maxLayer() {
+    return BLOCKS.reduce((m, b) => Math.max(m, b.layer), 1);
+  }
+
+  function getUnlockedLayer() {
+    const top = maxLayer();
+    for (let l = 1; l <= top; l++) {
+      if (!BLOCKS.filter(b => b.layer === l).every(b => placedIds.has(b.id))) return l;
+    }
+    return top;
+  }
+
+  function updateHud() {
+    progressBadge.textContent = `進度：${placedIds.size} / ${BLOCKS.length} 顆`;
+    if (placedIds.size === BLOCKS.length) {
+      if (isDancing) layerBadge.textContent = currentLevel === 2 ? '🦖 暴龍張嘴吼叫中！' : '💃 機器人熱舞慶祝中！';
+      else layerBadge.textContent = '🎉 全部組裝完成！';
+    } else {
+      layerBadge.textContent = `目前：第 ${getUnlockedLayer()} 層（由下往上）`;
+    }
+  }
+
+  function applyLevelChrome() {
+    const title = winBanner.querySelector('h2');
+    const desc = winBanner.querySelector('p');
+    const replay = document.getElementById('transformReplayBtn');
+    if (currentLevel === 2) {
+      title.textContent = '🦖 機械暴龍組裝完成！';
+      desc.textContent = '太厲害了！暴龍正在張嘴吼叫、用力擺尾！';
+      replay.textContent = '🦖 再吼一次';
+    } else {
+      title.textContent = '🤖 變形金剛組裝完成！';
+      desc.textContent = '太厲害了！20 顆積木全部拼好！';
+      replay.textContent = '💃 再跳一次舞';
+    }
+  }
+
+  function shadeColor(hex, pct) {
+    let num = parseInt(hex.replace('#',''), 16);
+    let r = Math.max(0, Math.min(255, (num >> 16) + pct));
+    let g = Math.max(0, Math.min(255, ((num >> 8) & 0xff) + pct));
+    let b = Math.max(0, Math.min(255, (num & 0xff) + pct));
+    return '#' + (0x1000000 + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  function project3D(x, y, z, yaw, pitch, scale, cx, cy) {
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    const rx = x * cosY - z * sinY, rz = x * sinY + z * cosY;
+    const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+    const ry = y * cosP - rz * sinP, fz = y * sinP + rz * cosP;
+    const p = 26 / (26 + fz);
+    return { px: cx + rx * scale * p, py: cy - ry * scale * p, depth: fz, scale: scale * p };
+  }
+
+  function getRexDance(b, time) {
+    const t = (time - danceStartTime) * 0.008;
+    const beat = Math.abs(Math.sin(t * 1.5));
+    const roar = Math.pow(Math.max(0, Math.sin(t * 1.25)), 0.7);
+    let dx = 0, dy = 0, dz = 0;
+    if (b.part === 'leftLeg' || b.part === 'rightLeg') {
+      const sign = b.part === 'leftLeg' ? 1 : -1;
+      dy = Math.max(0, Math.sin(t * 1.5) * sign) * 0.42;
+    } else if (b.part === 'torso') {
+      dy = beat * 0.16;
+    } else if (b.part === 'tail') {
+      dx = Math.sin(t * 2.35) * 0.34 * (b.wag || 1);
+      dy = beat * 0.08;
+    } else if (b.part === 'leftArm' || b.part === 'rightArm') {
+      const sign = b.part === 'leftArm' ? 1 : -1;
+      dx = sign * Math.sin(t * 3.1) * 0.12;
+      dy = Math.abs(Math.sin(t * 3.1)) * 0.16;
+    } else if (b.part === 'neck' || b.part === 'head') {
+      dx = Math.sin(t * 9) * roar * 0.05;
+      dy = roar * 0.06;
+    }
+    return {
+      dx, dy, dz, armPitch: 0,
+      jawOpen: b.part === 'jaw' ? (0.12 + roar * 1.02) : 0,
+      headPitch: (b.part === 'head' || b.part === 'neck') ? (-roar * 0.42) : 0
+    };
+  }
+
+  function getDanceTransform(b, time) {
+    if (!isDancing) return { dx: 0, dy: 0, dz: 0, armPitch: 0 };
+    if (currentLevel === 2) return getRexDance(b, time);
+    const t = (time - danceStartTime) * 0.008;
+    const beat = Math.abs(Math.sin(t));
+    const swayX = Math.sin(t) * 0.45;
+    let dx = 0, dy = 0, dz = 0, armPitch = 0;
+
+    if (b.part === 'leftLeg') {
+      const lift = Math.max(0, Math.sin(t)) * 0.65;
+      dy = lift;
+      dz = Math.sin(t) * 0.35;
+      dx = swayX * 0.25;
+    } else if (b.part === 'rightLeg') {
+      const lift = Math.max(0, -Math.sin(t)) * 0.65;
+      dy = lift;
+      dz = -Math.sin(t) * 0.35;
+      dx = swayX * 0.25;
+    } else if (b.part === 'torso') {
+      dx = swayX;
+      dy = beat * 0.35;
+    } else if (b.part === 'leftArm') {
+      dx = swayX;
+      dy = beat * 0.35;
+      armPitch = -2.3 + Math.sin(t * 2) * 0.55;
+    } else if (b.part === 'rightArm') {
+      dx = swayX;
+      dy = beat * 0.35;
+      armPitch = -2.3 - Math.sin(t * 2) * 0.55;
+    } else if (b.part === 'head') {
+      dx = swayX * 1.25;
+      dy = beat * 0.42;
+      dz = Math.sin(t * 2) * 0.18;
+    }
+    return { dx, dy, dz, armPitch };
+  }
+
+  function drawLegoBlock3D(tCtx, b, opts) {
+    const { yaw, pitch, scale, cx, cy, wireframeOnly = false, highlightColor = null, dance = null } = opts;
+    let bx = b.x + (dance ? dance.dx : 0);
+    let by = b.y + (dance ? dance.dy : 0);
+    let bz = b.z + (dance ? dance.dz : 0);
+
+    if (dance && dance.armPitch !== 0 && (b.part === 'leftArm' || b.part === 'rightArm')) {
+      const sy = 4.6 + dance.dy, dy = by - sy, dz = bz - dance.dz;
+      by = sy + dy * Math.cos(dance.armPitch) - dz * Math.sin(dance.armPitch);
+      bz = dance.dz + dy * Math.sin(dance.armPitch) + dz * Math.cos(dance.armPitch);
+    }
+    if (dance && dance.jawOpen && b.part === 'jaw') {
+      const ang = dance.jawOpen;
+      const hingeY = by + b.h;
+      const hingeZ = bz - b.d / 2;
+      const cy0 = (by + b.h / 2) - hingeY;
+      const cz0 = bz - hingeZ;
+      const c = Math.cos(ang), s = Math.sin(ang);
+      by = hingeY + (cy0 * c - cz0 * s) - b.h / 2;
+      bz = hingeZ + (cy0 * s + cz0 * c);
+    }
+    if (dance && dance.headPitch && (b.part === 'head' || b.part === 'neck')) {
+      const ang = dance.headPitch * (b.part === 'neck' ? 0.4 : 1);
+      const hingeY = by;
+      const hingeZ = bz - b.d / 2;
+      const cy0 = (by + b.h / 2) - hingeY;
+      const cz0 = bz - hingeZ;
+      const c = Math.cos(ang), s = Math.sin(ang);
+      by = hingeY + (cy0 * c - cz0 * s) - b.h / 2;
+      bz = hingeZ + (cy0 * s + cz0 * c);
+    }
+
+    const hw = b.w / 2, hd = b.d / 2, y0 = by, y1 = by + b.h;
+    const corners = [
+      {x:bx-hw,y:y0,z:bz-hd},{x:bx+hw,y:y0,z:bz-hd},{x:bx+hw,y:y0,z:bz+hd},{x:bx-hw,y:y0,z:bz+hd},
+      {x:bx-hw,y:y1,z:bz-hd},{x:bx+hw,y:y1,z:bz-hd},{x:bx+hw,y:y1,z:bz+hd},{x:bx-hw,y:y1,z:bz+hd}
+    ];
+    const proj = corners.map(c => project3D(c.x, c.y, c.z, yaw, pitch, scale, cx, cy));
+    const faces = [
+      {idx:[4,5,6,7],shade:22},{idx:[3,2,6,7],shade:0,isFront:true},{idx:[1,0,4,5],shade:-18},
+      {idx:[2,1,5,6],shade:-10},{idx:[0,3,7,4],shade:-10},{idx:[0,1,2,3],shade:-30}
+    ];
+    tCtx.save();
+    if (wireframeOnly) {
+      tCtx.strokeStyle = highlightColor || 'rgba(255,255,255,0.55)';
+      tCtx.lineWidth = highlightColor ? 3.2 : 1.6;
+      if (!highlightColor) tCtx.setLineDash([5,5]);
+      if (highlightColor) {
+        tCtx.fillStyle = highlightColor; tCtx.globalAlpha = 0.28;
+        faces.forEach(f => {
+          tCtx.beginPath();
+          f.idx.forEach((ci, k) => k ? tCtx.lineTo(proj[ci].px, proj[ci].py) : tCtx.moveTo(proj[ci].px, proj[ci].py));
+          tCtx.closePath(); tCtx.fill();
+        });
+        tCtx.globalAlpha = 0.95;
+      }
+      [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,c]) => {
+        tCtx.beginPath(); tCtx.moveTo(proj[a].px, proj[a].py); tCtx.lineTo(proj[c].px, proj[c].py); tCtx.stroke();
+      });
+      tCtx.restore(); return proj;
+    }
+
+    const sorted = faces.map(f => ({...f, avgDepth: f.idx.reduce((s,ci) => s + proj[ci].depth, 0) / 4}))
+                        .sort((a,bF) => bF.avgDepth - a.avgDepth);
+    sorted.forEach(f => {
+      const p0 = proj[f.idx[0]], p1 = proj[f.idx[1]], p2 = proj[f.idx[2]];
+      if ((p1.px - p0.px)*(p2.py - p0.py) - (p1.py - p0.py)*(p2.px - p0.px) >= 0) return;
+      tCtx.beginPath();
+      f.idx.forEach((ci, k) => k ? tCtx.lineTo(proj[ci].px, proj[ci].py) : tCtx.moveTo(proj[ci].px, proj[ci].py));
+      tCtx.closePath(); tCtx.fillStyle = shadeColor(b.color, f.shade); tCtx.fill();
+      tCtx.lineWidth = 1.6; tCtx.strokeStyle = 'rgba(0,0,0,0.45)'; tCtx.stroke();
+      if (f.isFront && currentLevel === 1 && b.id === 19) {
+        const e1 = project3D(bx-0.45, by+b.h*0.55, bz+hd+0.02, yaw, pitch, scale, cx, cy);
+        const e2 = project3D(bx+0.45, by+b.h*0.55, bz+hd+0.02, yaw, pitch, scale, cx, cy);
+        const er = Math.max(3, e1.scale * 0.22);
+        tCtx.fillStyle = isDancing ? '#00ff88' : '#ffeb3b';
+        tCtx.beginPath(); tCtx.arc(e1.px, e1.py, er, 0, Math.PI*2); tCtx.arc(e2.px, e2.py, er, 0, Math.PI*2); tCtx.fill();
+      }
+      if (f.isFront && b.face === 'rex') {
+        const e1 = project3D(bx - 0.5, by + b.h * 0.58, bz + hd + 0.02, yaw, pitch, scale, cx, cy);
+        const e2 = project3D(bx + 0.5, by + b.h * 0.58, bz + hd + 0.02, yaw, pitch, scale, cx, cy);
+        const er = Math.max(3.2, e1.scale * 0.2);
+        tCtx.fillStyle = isDancing ? '#ff1744' : '#00e5ff';
+        tCtx.beginPath(); tCtx.arc(e1.px, e1.py, er, 0, Math.PI * 2); tCtx.arc(e2.px, e2.py, er, 0, Math.PI * 2); tCtx.fill();
+        tCtx.fillStyle = '#111';
+        tCtx.beginPath(); tCtx.arc(e1.px, e1.py, er * 0.42, 0, Math.PI * 2); tCtx.arc(e2.px, e2.py, er * 0.42, 0, Math.PI * 2); tCtx.fill();
+      }
+      if (f.isFront && b.face === 'jaw') {
+        tCtx.fillStyle = '#fff';
+        tCtx.strokeStyle = 'rgba(0,0,0,0.4)';
+        tCtx.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {
+          const tx = bx - b.w * 0.33 + i * (b.w * 0.22);
+          const tip = project3D(tx, by + b.h + 0.24, bz + hd + 0.03, yaw, pitch, scale, cx, cy);
+          const l = project3D(tx - 0.1, by + b.h - 0.02, bz + hd + 0.03, yaw, pitch, scale, cx, cy);
+          const rgt = project3D(tx + 0.1, by + b.h - 0.02, bz + hd + 0.03, yaw, pitch, scale, cx, cy);
+          tCtx.beginPath();
+          tCtx.moveTo(tip.px, tip.py); tCtx.lineTo(l.px, l.py); tCtx.lineTo(rgt.px, rgt.py);
+          tCtx.closePath(); tCtx.fill(); tCtx.stroke();
+        }
+      }
+    });
+
+    for (let ix = 0; ix < b.sx; ix++) {
+      for (let iz = 0; iz < b.sz; iz++) {
+        const sx = bx - hw + (b.w / b.sx)*(ix + 0.5), sz = bz - hd + (b.d / b.sz)*(iz + 0.5);
+        const sb = project3D(sx, y1, sz, yaw, pitch, scale, cx, cy);
+        const st = project3D(sx, y1+0.22, sz, yaw, pitch, scale, cx, cy);
+        const rx = Math.max(2.2, st.scale * 0.24), ry = Math.max(1.4, rx * 0.62);
+        tCtx.fillStyle = shadeColor(b.color, 8);
+        tCtx.beginPath(); tCtx.ellipse(sb.px, sb.py, rx, ry, 0, 0, Math.PI*2); tCtx.fill();
+        tCtx.fillStyle = shadeColor(b.color, 34); tCtx.strokeStyle = 'rgba(0,0,0,0.38)'; tCtx.lineWidth = 1.1;
+        tCtx.beginPath(); tCtx.ellipse(st.px, st.py, rx, ry, 0, 0, Math.PI*2); tCtx.fill(); tCtx.stroke();
+      }
+    }
+    tCtx.restore(); return proj;
+  }
+
+  function drawBaseplate(tCtx, yaw, pitch, scale, cx, cy) {
+    const s = 5.4;
+    const pts = [[-s,-s],[s,-s],[s,s],[-s,s]].map(([x,z]) => project3D(x,0,z,yaw,pitch,scale,cx,cy));
+    tCtx.save(); tCtx.beginPath();
+    pts.forEach((p,i) => i ? tCtx.lineTo(p.px,p.py) : tCtx.moveTo(p.px,p.py));
+    tCtx.closePath(); tCtx.fillStyle = 'rgba(255,255,255,0.22)'; tCtx.fill();
+    tCtx.lineWidth = 2.5; tCtx.strokeStyle = 'rgba(255,255,255,0.55)'; tCtx.stroke();
+    tCtx.restore();
+  }
+
+  function renderTray() {
+    trayContainer.innerHTML = '';
+    const rem = BLOCKS.filter(b => !placedIds.has(b.id));
+    if (rem.length === 0) {
+      trayContainer.innerHTML = `<div style="color:#ffd54f;font-weight:800;font-size:17px;margin:auto;">🎉 太棒了！全部 ${BLOCKS.length} 顆積木都已組裝完成！</div>`;
+      return;
+    }
+    const groups = [];
+    shuffledGroups.forEach(gk => {
+      const items = rem.filter(b => getGroupKey(b) === gk);
+      if (items.length > 0) groups.push({ gk, sample: items[0], count: items.length });
+    });
+    if (!selectedGroupKey || !groups.some(g => g.gk === selectedGroupKey)) selectedGroupKey = groups[0].gk;
+
+    groups.forEach(g => {
+      const b = g.sample, card = document.createElement('div');
+      card.className = 'tray-item' + (g.gk === selectedGroupKey ? ' selected' : '');
+      const badge = document.createElement('div');
+      badge.className = 'count-badge'; badge.textContent = `*${g.count}`;
+      card.appendChild(badge);
+      const mini = document.createElement('canvas'); mini.width = 116; mini.height = 108;
+      drawLegoBlock3D(mini.getContext('2d'), {...b, x:0, y:-b.h/2, z:0}, {yaw:-0.55, pitch:0.42, scale:21, cx:58, cy:58});
+      const lbl = document.createElement('div'); lbl.className = 'tray-label'; lbl.textContent = `${b.shape.replace('x', '×')} 積木`;
+
+      card.appendChild(mini); card.appendChild(lbl);
+      card.addEventListener('click', () => {
+        initAudio();
+        selectedGroupKey = g.gk;
+        saveProgress();
+        playTone(440,'sine',0.06,0.15);
+        renderTray();
+      });
+      trayContainer.appendChild(card);
+    });
+  }
+
+  function spawnParticles(x, y, z, color) {
+    for (let i = 0; i < 16; i++) {
+      particles.push({ x, y, z, vx:(Math.random()-0.5)*0.25, vy:Math.random()*0.25+0.08, vz:(Math.random()-0.5)*0.25, color, life:1 });
+    }
+  }
+
+  function spawnRoarBurst() {
+    const head = BLOCKS.find(b => b.face === 'rex');
+    if (!head) return;
+    for (let i = 0; i < 20; i++) {
+      particles.push({
+        x: head.x + (Math.random() - 0.5) * 0.7,
+        y: head.y + 0.15 + Math.random() * 0.3,
+        z: head.z + head.d * 0.45,
+        vx: (Math.random() - 0.5) * 0.08,
+        vy: 0.05 + Math.random() * 0.16,
+        vz: 0.16 + Math.random() * 0.22,
+        color: Math.random() > 0.45 ? '#ff8a65' : '#ffe082',
+        life: 1
+      });
+    }
+  }
+
+  function spawnFallingRibbons() {
+    const colors = ['#ff1744', '#ffea00', '#00e5ff', '#00e676', '#ff9100', '#e040fb', '#ffffff'];
+    const W = window.innerWidth;
+    for (let i = 0; i < 160; i++) {
+      ribbons.push({
+        x: Math.random() * W,
+        y: -20 - Math.random() * 480,
+        w: 8 + Math.random() * 8,
+        h: 14 + Math.random() * 14,
+        vy: 2.2 + Math.random() * 3.4,
+        vx: (Math.random() - 0.5) * 1.8,
+        swayPhase: Math.random() * Math.PI * 2,
+        swaySpeed: 0.04 + Math.random() * 0.05,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.16,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      });
+    }
+  }
+
+  let hitZones = [];
+  function renderMainScene(time) {
+    const W = window.innerWidth, H = window.innerHeight;
+    ctx.clearRect(0, 0, W, H);
+    if (!currentLevel) return;
+    const topSafe = 68;
+    const bottomSafe = 126;
+    const usableH = Math.max(220, H - topSafe - bottomSafe);
+    let scale, cy;
+    const cx = W * 0.5 + shakeOffset;
+    if (currentLevel === 2) {
+      scale = Math.min(W / 15.8, usableH / 11.6);
+      cy = topSafe + usableH * 0.78;
+    } else {
+      scale = Math.min(W / 12.5, usableH / 10.2);
+      cy = topSafe + usableH * 0.86;
+    }
+    if (shakeOffset !== 0) { shakeOffset *= -0.78; if (Math.abs(shakeOffset) < 0.4) shakeOffset = 0; }
+    if (errorFlashTimer > 0) { errorFlashTimer -= 16; if (errorFlashTimer <= 0) errorFlashId = null; }
+
+    drawBaseplate(ctx, mainYaw, mainPitch, scale, cx, cy);
+    const unlocked = getUnlockedLayer();
+    hitZones = [];
+
+    [...BLOCKS].sort((a,b) => project3D(b.x,b.y+b.h/2,b.z,mainYaw,mainPitch,scale,cx,cy).depth - project3D(a.x,a.y+a.h/2,a.z,mainYaw,mainPitch,scale,cx,cy).depth)
+      .forEach(b => {
+        if (placedIds.has(b.id)) {
+          const dance = getDanceTransform(b, time);
+          drawLegoBlock3D(ctx, b, {yaw:mainYaw, pitch:mainPitch, scale, cx, cy, dance});
+        } else {
+          let hl = null;
+          if (errorFlashId === b.id) hl = (Math.floor(time/90)%2===0) ? '#ff1744' : '#ff9100';
+          else if (hintTargetId === b.id) hl = (Math.floor(time/180)%2===0) ? '#ffea00' : '#ff9100';
+          else if (b.layer === unlocked) hl = 'rgba(255,255,255,0.82)';
+          const proj = drawLegoBlock3D(ctx, b, {yaw:mainYaw, pitch:mainPitch, scale, cx, cy, wireframeOnly:true, highlightColor:hl});
+          const xs = proj.map(p => p.px), ys = proj.map(p => p.py);
+          hitZones.push({
+            block: b, minX: Math.min(...xs)-10, maxX: Math.max(...xs)+10, minY: Math.min(...ys)-10, maxY: Math.max(...ys)+10,
+            dist: (x,y) => Math.hypot(x - (Math.min(...xs)+Math.max(...xs))/2, y - (Math.min(...ys)+Math.max(...ys))/2)
+          });
+        }
+      });
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.z += p.vz; p.vy -= 0.012; p.life -= 0.025;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      const sp = project3D(p.x, p.y, p.z, mainYaw, mainPitch, scale, cx, cy);
+      ctx.save(); ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(sp.px, sp.py, 5, 0, Math.PI*2); ctx.fill(); ctx.restore();
+    }
+
+    for (let i = ribbons.length - 1; i >= 0; i--) {
+      const rb = ribbons[i];
+      rb.swayPhase += rb.swaySpeed;
+      rb.x += rb.vx + Math.sin(rb.swayPhase) * 1.4;
+      rb.y += rb.vy;
+      rb.rot += rb.rotSpeed;
+      if (rb.y > H + 40) { ribbons.splice(i, 1); continue; }
+      ctx.save();
+      ctx.translate(rb.x, rb.y);
+      ctx.rotate(rb.rot);
+      ctx.scale(Math.cos(rb.swayPhase), 1);
+      ctx.fillStyle = rb.color;
+      ctx.fillRect(-rb.w / 2, -rb.h / 2, rb.w, rb.h);
+      ctx.restore();
+    }
+
+    if (isDancing && !secondWavePending && ribbons.length === 0) {
+      isDancing = false;
+      updateHud();
+      winBanner.style.display = 'block';
+    }
+  }
+
+  function renderPreviewScene() {
+    if (!currentLevel) return;
+    const r = previewCanvas.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    const W = r.width, H = r.height;
+    pCtx.clearRect(0, 0, W, H);
+    let scale, cy;
+    if (currentLevel === 2) {
+      scale = Math.min(W / 12.6, H / 9.8) * prevZoom;
+      cy = H * (0.76 + (prevZoom - 1) * 0.25);
+    } else {
+      scale = Math.min(W / 8.8, H / 8.5) * prevZoom;
+      cy = H * (0.87 + (prevZoom - 1) * 0.25);
+    }
+    const cx = W * 0.5;
+    drawBaseplate(pCtx, prevYaw, prevPitch, scale, cx, cy);
+    [...BLOCKS].sort((a,b) => project3D(b.x,b.y+b.h/2,b.z,prevYaw,prevPitch,scale,cx,cy).depth - project3D(a.x,a.y+a.h/2,a.z,prevYaw,prevPitch,scale,cx,cy).depth)
+      .forEach(b => drawLegoBlock3D(pCtx, b, {yaw:prevYaw, pitch:prevPitch, scale, cx, cy}));
+  }
+
+  function handleAssembleTap(cx, cy) {
+    if (isCompleted || !selectedGroupKey) return;
+    const matches = hitZones.filter(z => cx >= z.minX && cx <= z.maxX && cy >= z.minY && cy <= z.maxY);
+    if (matches.length === 0) return;
+    matches.sort((a,b) => a.dist(cx,cy) - b.dist(cx,cy));
+    const target = matches[0].block, unlocked = getUnlockedLayer();
+
+    if (target.layer === unlocked && getGroupKey(target) === selectedGroupKey) {
+      placedIds.add(target.id); consecutiveErrors = 0; hintTargetId = null; errorFlashId = null;
+      playSnapSound(); spawnParticles(target.x, target.y+target.h, target.z, target.color);
+      updateHud(); renderTray();
+      saveProgress();
+      if (placedIds.size === BLOCKS.length) {
+        completedLevels.add(currentLevel);
+        saveProgress();
+        triggerCelebration(true);
+      } else {
+        showToast(`✅ 拼對了！「${target.label}」組裝成功（已存檔）`, 1400);
+      }
+    } else {
+      consecutiveErrors++; errorFlashId = target.id; errorFlashTimer = 650; shakeOffset = 12; playErrorSound();
+      if (consecutiveErrors >= 2) {
+        const next = BLOCKS.find(b => b.layer === unlocked && !placedIds.has(b.id));
+        if (next) {
+          selectedGroupKey = getGroupKey(next); hintTargetId = next.id; renderTray(); playHintSound();
+          showToast(`💡 提示：請把「${next.label}」放到閃爍黃光的位置！`, 3200);
+        }
+      } else {
+        showToast(target.layer !== unlocked ? `⚠️ 要從第 ${unlocked} 層由下往上慢慢拼喔！` : '❌ 規格或顏色不對喔，再找找看！', 2100);
+      }
+    }
+  }
+
+  let secondWaveTimer = null;
+  function triggerCelebration(withSound = true) {
+    isCompleted = true;
+    isDancing = true;
+    secondWavePending = true;
+    danceStartTime = performance.now();
+    winBanner.style.display = 'none';
+    updateHud();
+    if (withSound) {
+      if (currentLevel === 2) playRexRoar();
+      else playFirecrackerAndDanceMusic();
+    }
+    spawnFallingRibbons();
+    if (currentLevel === 2) spawnRoarBurst();
+    if (secondWaveTimer) clearTimeout(secondWaveTimer);
+    secondWaveTimer = setTimeout(() => {
+      spawnFallingRibbons();
+      if (currentLevel === 2) spawnRoarBurst();
+      secondWavePending = false;
+    }, 750);
+  }
+
+  function resetGame() {
+    placedIds.clear();
+    buildShuffledGroups();
+    selectedGroupKey = shuffledGroups[0] || null;
+    consecutiveErrors = 0; hintTargetId = null; errorFlashId = null;
+    isCompleted = false; isDancing = false; secondWavePending = false;
+    if (secondWaveTimer) clearTimeout(secondWaveTimer);
+    particles = []; ribbons = [];
+    winBanner.style.display = 'none';
+    updateHud(); renderTray();
+    saveProgress();
+    showToast('🧱 已重新洗牌並更新存檔！', 2200);
+  }
+
+  function showEnterToast() {
+    if (placedIds.size === BLOCKS.length) {
+      isCompleted = true;
+      isDancing = false;
+      updateHud();
+      winBanner.style.display = 'block';
+      showToast(currentLevel === 2
+        ? '💾 已恢復過關存檔！點「🦖 再吼一次」可重溫慶祝'
+        : '💾 已恢復過關存檔！點「💃 再跳一次舞」可重溫慶祝', 2600);
+    } else if (placedIds.size > 0) {
+      showToast(`💾 已讀取上次存檔（目前 ${placedIds.size} / ${BLOCKS.length} 顆）`, 2600);
+    } else {
+      showToast('👆 拖曳旋轉、滾輪縮放完成圖，找出對應積木拼裝！', 2800);
+    }
+  }
+
+  function startLevel(level) {
+    
+    if (currentLevel) saveProgress();
+    currentLevel = level;
+    BLOCKS = blocksFor(level);
+    document.body.classList.remove('menu-mode');
+    paywall.classList.remove('show');
+    applyLevelChrome();
+    if (level === 2) {
+      mainYaw = -0.78; mainPitch = 0.32;
+      prevYaw = -0.82; prevPitch = 0.36; prevZoom = 1;
+    } else {
+      mainYaw = -0.42; mainPitch = 0.28;
+      prevYaw = -0.45; prevPitch = 0.26; prevZoom = 1;
+    }
+    consecutiveErrors = 0; hintTargetId = null; errorFlashId = null; errorFlashTimer = 0; shakeOffset = 0;
+    isDancing = false; secondWavePending = false;
+    if (secondWaveTimer) clearTimeout(secondWaveTimer);
+    particles = []; ribbons = [];
+    winBanner.style.display = 'none';
+    applyProgress(level);
+    isCompleted = placedIds.size === BLOCKS.length;
+    updateHud();
+    renderTray();
+    resize();
+    showEnterToast();
+  }
+
+  function returnToMenu() {
+    if (currentLevel) saveProgress();
+    isDancing = false; secondWavePending = false; isCompleted = false;
+    if (secondWaveTimer) clearTimeout(secondWaveTimer);
+    particles = []; ribbons = [];
+    winBanner.style.display = 'none';
+    currentLevel = null;
+    document.body.classList.add('menu-mode');
+    refreshMenuStatus();
+  }
+
+  gameCanvas.addEventListener('pointerdown', e => {
+    if (!currentLevel) return;
+    initAudio(); isDraggingMain = true; mainDragMoved = false; lastMainX = e.clientX; lastMainY = e.clientY;
+    gameCanvas.setPointerCapture(e.pointerId);
+  });
+  gameCanvas.addEventListener('pointermove', e => {
+    if (!isDraggingMain) return;
+    const dx = e.clientX - lastMainX, dy = e.clientY - lastMainY;
+    if (Math.hypot(dx, dy) > 6) mainDragMoved = true;
+    if (mainDragMoved) { mainYaw += dx * 0.008; mainPitch = Math.max(-0.2, Math.min(0.85, mainPitch + dy * 0.006)); lastMainX = e.clientX; lastMainY = e.clientY; }
+  });
+  gameCanvas.addEventListener('pointerup', e => {
+    if (!isDraggingMain) return; isDraggingMain = false;
+    if (!mainDragMoved) handleAssembleTap(e.clientX, e.clientY);
+  });
+
+  previewCanvas.addEventListener('pointerdown', e => {
+    e.stopPropagation(); previewCanvas.setPointerCapture(e.pointerId);
+    prevPointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (prevPointers.size === 1) { lastPrevX = e.clientX; lastPrevY = e.clientY; lastPinchDist = null; }
+    else if (prevPointers.size === 2) {
+      const pts = Array.from(prevPointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+  previewCanvas.addEventListener('pointermove', e => {
+    if (!prevPointers.has(e.pointerId)) return; e.stopPropagation();
+    prevPointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (prevPointers.size === 1) {
+      prevYaw += (e.clientX - lastPrevX) * 0.014;
+      prevPitch = Math.max(-0.35, Math.min(0.95, prevPitch + (e.clientY - lastPrevY) * 0.012));
+      lastPrevX = e.clientX; lastPrevY = e.clientY;
+    } else if (prevPointers.size >= 2) {
+      const pts = Array.from(prevPointers.values());
+      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist && d > 0) prevZoom = Math.max(0.65, Math.min(2.6, prevZoom * (d / lastPinchDist)));
+      lastPinchDist = d;
+    }
+  });
+  const endPrevPtr = e => {
+    e.stopPropagation(); prevPointers.delete(e.pointerId);
+    if (prevPointers.size === 1) { const p = Array.from(prevPointers.values())[0]; lastPrevX = p.x; lastPrevY = p.y; lastPinchDist = null; }
+    else if (prevPointers.size === 0) lastPinchDist = null;
+  };
+  previewCanvas.addEventListener('pointerup', endPrevPtr);
+  previewCanvas.addEventListener('pointercancel', endPrevPtr);
+  previewCanvas.addEventListener('wheel', e => { e.preventDefault(); e.stopPropagation(); prevZoom = Math.max(0.65, Math.min(2.6, prevZoom * (e.deltaY < 0 ? 1.1 : 0.9))); }, {passive:false});
+
+  document.getElementById('togglePreviewBtn').addEventListener('click', e => {
+    e.stopPropagation(); const box = document.getElementById('previewBox'), btn = document.getElementById('togglePreviewBtn');
+    box.classList.toggle('minimized'); btn.textContent = box.classList.contains('minimized') ? '展開' : '收合';
+    if (!box.classList.contains('minimized')) resize();
+  });
+  document.getElementById('menuBtn').addEventListener('click', e => {
+    e.stopPropagation(); initAudio(); returnToMenu();
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => { initAudio(); resetGame(); });
+  document.getElementById('transformReplayBtn').addEventListener('click', () => { triggerCelebration(true); });
+  document.getElementById('playAgainBtn').addEventListener('click', () => resetGame());
+  document.getElementById('nextLevelBtn').addEventListener('click', () => {
+    initAudio();
+    if (currentLevel === 1) startLevel(2);
+    else openPaywall();
+  });
+  document.getElementById('paywallClose').addEventListener('click', () => paywall.classList.remove('show'));
+    const paywallLv4 = document.getElementById('paywallLv4');
+  document.getElementById('paywallLv4Close').addEventListener('click', () => {
+    if (paywallLv4) paywallLv4.style.display = 'none';
+  });
+
+  document.querySelectorAll('.level-card').forEach(card => {
+    card.addEventListener('click', () => {
+      initAudio();
+      if (card.id === 'lv3Card') {
+        openPaywall();
+      } else if (card.id === 'lv4Card') {
+        if (paywallLv4) paywallLv4.style.display = 'flex';
+      } else if (card.id === 'lv5Card') {
+        const pw5 = document.getElementById('paywallLv5');
+        if (pw5) pw5.style.display = 'flex';
+      } else {
+        startLevel(Number(card.dataset.level));
+      }
+    });
+  });
+
+  progress[6] = { placedIds: [], shuffledGroups: null, selectedGroupKey: null };
+
+  const origRefreshMenu = refreshMenuStatus;
+  refreshMenuStatus = function() {
+    origRefreshMenu();
+    const lv4Card = document.getElementById('lv4Card');
+    const lv4Status = document.getElementById('lv4Status');
+    const lv4Count = [6, 7, 8].filter(n => unlockedPaidSet.has(n)).length;
+    if (lv4Card && lv4Status) {
+      if (lv4Count === 0) {
+        lv4Card.classList.add('locked'); lv4Card.classList.remove('unlocked-vip');
+        lv4Status.textContent = '🔒 點擊挑選大師造型解鎖（0 / 3 已解鎖）';
+      } else {
+        lv4Card.classList.remove('locked'); lv4Card.classList.add('unlocked-vip');
+        lv4Status.textContent = `✨ 已解鎖 ${lv4Count} / 3 款大師造型・點擊選擇遊玩`;
+      }
+    }
+    const optCard6 = document.getElementById('optCard_6');
+    const optBtn6 = document.getElementById('optBtn_6');
+    if (optCard6 && optBtn6) {
+      if (unlockedPaidSet.has(6)) {
+        optCard6.classList.add('unlocked');
+        const p6 = countPlaced(6);
+        optBtn6.textContent = p6 >= 26 ? '✅ 已過關・進入' : (p6 > 0 ? `▶ 繼續 (${p6}/26)` : '▶ 立即遊玩');
+      } else {
+        optCard6.classList.remove('unlocked');
+        optBtn6.textContent = '🔒 禮包內含';
+      }
+    }
+  };
+  refreshMenuStatus();
+
+  document.getElementById('optCard_6').addEventListener('click', () => {
+    initAudio();
+    if (!unlockedPaidSet.has(6)) {
+      unlockedPaidSet.add(6);
+      savePaidSet();
+      refreshMenuStatus();
+      playUnlockChime();
+      paywallLv4.style.display = 'none';
+      startLevel(6);
+      showToast('🎉 模擬付款 NT$ 20 成功！已永久解鎖「🐉 機械烈焰巨龍」', 3200);
+    } else {
+      paywallLv4.style.display = 'none';
+      startLevel(6);
+    }
+  });
+
+  const origDanceLv6 = getDanceTransform;
+  getDanceTransform = function(b, time) {
+    if (isDancing && currentLevel === 6) {
+      const t = (time - danceStartTime) * 0.008;
+      const roar = Math.pow(Math.max(0, Math.sin(t * 1.3)), 0.7);
+      const flap = Math.sin(t * 2.8);
+      let dx = 0, dy = Math.abs(Math.sin(t * 1.4)) * 0.14, dz = 0;
+      if (b.part === 'leftWing') dy += flap * (Math.abs(b.x) > 3.5 ? 0.65 : 0.3);
+      if (b.part === 'rightWing') dy += flap * (Math.abs(b.x) > 3.5 ? 0.65 : 0.3);
+      if (b.part === 'tail') dx = Math.sin(t * 2.4) * 0.36 * (b.wag || 1);
+      return {
+        dx, dy, dz, armPitch: 0,
+        jawOpen: b.part === 'jaw' ? (0.15 + roar * 1.05) : 0,
+        headPitch: (b.part === 'head' || b.part === 'neck') ? (-roar * 0.4) : 0
+      };
+    }
+    return origDanceLv6(b, time);
+  };
+
+  const origCelebLv6 = triggerCelebration;
+  triggerCelebration = function(withSound = true) {
+    origCelebLv6(withSound && currentLevel !== 6);
+    if (currentLevel === 6) {
+      if (withSound) playRexRoar();
+      spawnRoarBurst();
+    }
+  };
+
+  const origChromeLv6 = applyLevelChrome;
+  applyLevelChrome = function() {
+    origChromeLv6();
+    if (currentLevel === 6) {
+      winBanner.querySelector('h2').textContent = '🐉 機械烈焰巨龍組裝完成！';
+      winBanner.querySelector('p').textContent = '太震撼了！26 顆積木巨龍正在展翅噴火咆哮！';
+      document.getElementById('transformReplayBtn').textContent = '🔥 再噴一次火';
+    }
+  };
+  progress[7] = { placedIds: [], shuffledGroups: null, selectedGroupKey: null };
+
+  const origRefreshMenuLv7 = refreshMenuStatus;
+  refreshMenuStatus = function() {
+    origRefreshMenuLv7();
+    const optCard7 = document.getElementById('optCard_7');
+    const optBtn7 = document.getElementById('optBtn_7');
+    if (optCard7 && optBtn7) {
+      if (unlockedPaidSet.has(7)) {
+        optCard7.classList.add('unlocked');
+        const p7 = countPlaced(7);
+        optBtn7.textContent = p7 >= 26 ? '✅ 已過關・進入' : (p7 > 0 ? `▶ 繼續 (${p7}/26)` : '▶ 立即遊玩');
+      } else {
+        optCard7.classList.remove('unlocked');
+        optBtn7.textContent = '🔒 禮包內含';
+      }
+    }
+  };
+  refreshMenuStatus();
+
+  document.getElementById('optCard_7').addEventListener('click', () => {
+    initAudio();
+    if (!unlockedPaidSet.has(7)) {
+      unlockedPaidSet.add(7);
+      savePaidSet();
+      refreshMenuStatus();
+      playUnlockChime();
+      paywallLv4.style.display = 'none';
+      startLevel(7);
+      showToast('🎉 模擬付款 NT$ 20 成功！已永久解鎖「🚄 未來磁浮新幹線」', 3200);
+    } else {
+      paywallLv4.style.display = 'none';
+      startLevel(7);
+    }
+  });
+
+  const origDanceLv7 = getDanceTransform;
+  getDanceTransform = function(b, time) {
+    if (isDancing && currentLevel === 7) {
+      const t = (time - danceStartTime) * 0.008;
+      if (b.part === 'track') return { dx: 0, dy: 0, dz: 0, armPitch: 0 };
+      const hoverY = 0.25 + Math.sin(t * 2.5) * 0.12;
+      const glideZ = Math.sin(t * 1.6) * 0.85;
+      return { dx: 0, dy: hoverY, dz: glideZ, armPitch: 0 };
+    }
+    return origDanceLv7(b, time);
+  };
+
+  const origCelebLv7 = triggerCelebration;
+  triggerCelebration = function(withSound = true) {
+    origCelebLv7(withSound && currentLevel !== 7);
+    if (currentLevel === 7 && withSound) playShuttleLaunchSound();
+  };
+
+  const origChromeLv7 = applyLevelChrome;
+  applyLevelChrome = function() {
+    origChromeLv7();
+    if (currentLevel === 7) {
+      winBanner.querySelector('h2').textContent = '🚄 未來磁浮新幹線組裝完成！';
+      winBanner.querySelector('p').textContent = '太帥氣了！雙節新幹線已啟動磁浮懸浮光速推進！';
+      document.getElementById('transformReplayBtn').textContent = '⚡ 再次光速推進';
+    }
+  };
+  progress[8] = { placedIds: [], shuffledGroups: null, selectedGroupKey: null };
+
+  const origRefreshMenuLv8 = refreshMenuStatus;
+  refreshMenuStatus = function() {
+    origRefreshMenuLv8();
+    const optCard8 = document.getElementById('optCard_8');
+    const optBtn8 = document.getElementById('optBtn_8');
+    if (optCard8 && optBtn8) {
+      if (unlockedPaidSet.has(8)) {
+        optCard8.classList.add('unlocked');
+        const p8 = countPlaced(8);
+        optBtn8.textContent = p8 >= 26 ? '✅ 已過關・進入' : (p8 > 0 ? `▶ 繼續 (${p8}/26)` : '▶ 立即遊玩');
+      } else {
+        optCard8.classList.remove('unlocked');
+        optBtn8.textContent = '🔒 禮包內含';
+      }
+    }
+  };
+  refreshMenuStatus();
+
+  document.getElementById('optCard_8').addEventListener('click', () => {
+    initAudio();
+    if (!unlockedPaidSet.has(8)) {
+      unlockedPaidSet.add(8);
+      savePaidSet();
+      refreshMenuStatus();
+      playUnlockChime();
+      paywallLv4.style.display = 'none';
+      startLevel(8);
+      showToast('🎉 模擬付款 NT$ 20 成功！已永久解鎖「⛩️ 雲端天空神殿」', 3200);
+    } else {
+      paywallLv4.style.display = 'none';
+      startLevel(8);
+    }
+  });
+
+  const origDanceLv8 = getDanceTransform;
+  getDanceTransform = function(b, time) {
+    if (isDancing && currentLevel === 8) {
+      const t = (time - danceStartTime) * 0.006;
+      const floatY = Math.sin(t * 1.8) * 0.22;
+      if (b.part === 'orb') {
+        const sign = b.x < 0 ? -1 : 1;
+        return {
+          dx: Math.cos(t * 2.5) * 0.22 * sign,
+          dy: 0.45 + Math.sin(t * 3.2) * 0.35,
+          dz: Math.sin(t * 2.5) * 0.22,
+          armPitch: 0
+        };
+      }
+      if (b.part === 'spire') {
+        return { dx: 0, dy: floatY + 0.18 + Math.abs(Math.sin(t * 2.4)) * 0.16, dz: 0, armPitch: 0 };
+      }
+      return { dx: 0, dy: floatY + 0.15, dz: 0, armPitch: 0 };
+    }
+    return origDanceLv8(b, time);
+  };
+
+  const origCelebLv8 = triggerCelebration;
+  triggerCelebration = function(withSound = true) {
+    origCelebLv8(withSound && currentLevel !== 8);
+    if (currentLevel === 8 && withSound) playUnlockChime();
+  };
+
+  const origChromeLv8 = applyLevelChrome;
+  applyLevelChrome = function() {
+    origChromeLv8();
+    if (currentLevel === 8) {
+      winBanner.querySelector('h2').textContent = '⛩️ 雲端天空神殿組裝完成！';
+      winBanner.querySelector('p').textContent = '太神聖了！三層飛簷神殿已啟動黃金結界與浮空神光！';
+      document.getElementById('transformReplayBtn').textContent = '✨ 再次啟動神光';
+    }
+  };
+  const paywallLv5 = document.getElementById('paywallLv5');
+  document.getElementById('lv5Card').addEventListener('click', (e) => {
+    e.stopPropagation();
+    initAudio();
+    if (paywallLv5) paywallLv5.style.display = 'flex';
+  });
+  document.getElementById('paywallLv5Close').addEventListener('click', () => {
+    if (paywallLv5) paywallLv5.style.display = 'none';
+  });
+  progress[9] = { placedIds: [], shuffledGroups: null, selectedGroupKey: null };
+
+  const origRefreshMenuLv9 = refreshMenuStatus;
+  refreshMenuStatus = function() {
+    origRefreshMenuLv9();
+    const lv5Card = document.getElementById('lv5Card');
+    const lv5Status = document.getElementById('lv5Status');
+    const lv5Count = [9, 10, 11].filter(n => unlockedPaidSet.has(n)).length;
+    if (lv5Card && lv5Status) {
+      if (lv5Count === 0) {
+        lv5Card.classList.add('locked'); lv5Card.classList.remove('unlocked-vip');
+        lv5Status.textContent = '🔒 點擊挑選神話造型解鎖（0 / 3 已解鎖）';
+      } else {
+        lv5Card.classList.remove('locked'); lv5Card.classList.add('unlocked-vip');
+        lv5Status.textContent = `✨ 已解鎖 ${lv5Count} / 3 款神話造型・點擊選擇遊玩`;
+      }
+    }
+    const optCard9 = document.getElementById('optCard_9');
+    const optBtn9 = document.getElementById('optBtn_9');
+    if (optCard9 && optBtn9) {
+      if (unlockedPaidSet.has(9)) {
+        optCard9.classList.add('unlocked');
+        const p9 = countPlaced(9);
+        optBtn9.textContent = p9 >= 30 ? '✅ 已過關・進入' : (p9 > 0 ? `▶ 繼續 (${p9}/30)` : '▶ 立即遊玩');
+} else {
+optCard9.classList.remove('unlocked');
+optBtn9.textContent = '🔒 禮包內含';
+}
+}
+};
+refreshMenuStatus();
+document.getElementById('optCard_9').addEventListener('click', () => {
+initAudio();
+if (!unlockedPaidSet.has(9)) {
+unlockedPaidSet.add(9);
+savePaidSet();
+refreshMenuStatus();
+playUnlockChime();
+paywallLv5.style.display = 'none';
+startLevel(9);
+showToast('🎉 模擬付款 NT$ 20 成功！已永久解鎖「🦄 聖光獨角天馬」', 3200);
+} else {
+paywallLv5.style.display = 'none';
+startLevel(9);
+}
+});
+const origDanceLv9 = getDanceTransform;
+getDanceTransform = function(b, time) {
+if (isDancing && currentLevel === 9) {
+const t = (time - danceStartTime) * 0.008;
+const soarY = 0.45 + Math.sin(t * 2.0) * 0.28;
+const flap = Math.sin(t * 3.2);
+let dx = 0, dy = soarY, dz = 0;
+if (b.part === 'leftWing' || b.part === 'rightWing') {
+dy += flap * (Math.abs(b.x) > 3.0 ? 0.72 : 0.34);
+}
+if (b.part === 'tail') {
+dx = Math.sin(t * 2.6) * 0.32 * (b.wag || 1);
+}
+if (b.part === 'frontLeg') {
+dz = Math.sin(t * 3.2) * 0.25;
+dy += Math.max(0, Math.sin(t * 3.2)) * 0.2;
+}
+return {
+dx, dy, dz, armPitch: 0,
+headPitch: (b.part === 'head' || b.part === 'neck') ? (Math.sin(t * 2.0) * 0.18) : 0
+};
+}
+return origDanceLv9(b, time);
+};
+const origCelebLv9 = triggerCelebration;
+triggerCelebration = function(withSound = true) {
+origCelebLv9(withSound && currentLevel !== 9);
+if (currentLevel === 9 && withSound) playUnlockChime();
+};
+const origChromeLv9 = applyLevelChrome;
+applyLevelChrome = function() {
+origChromeLv9();
+if (currentLevel === 9) {
+winBanner.querySelector('h2').textContent = '🦄 聖光獨角天馬組裝完成！';
+winBanner.querySelector('p').textContent = '太夢幻了！30 顆積木獨角天馬已展開聖翼騰空飛翔！';
+document.getElementById('transformReplayBtn').textContent = '✨ 再次展翅飛翔';
+}
+};
+  progress[10] = { placedIds: [], shuffledGroups: null, selectedGroupKey: null };
+
+  const origRefreshMenuLv10 = refreshMenuStatus;
+  refreshMenuStatus = function() {
+    origRefreshMenuLv10();
+    const optCard10 = document.getElementById('optCard_10');
+    const optBtn10 = document.getElementById('optBtn_10');
+    if (optCard10 && optBtn10) {
+      if (unlockedPaidSet.has(10)) {
+        optCard10.classList.add('unlocked');
+        const p10 = countPlaced(10);
+        optBtn10.textContent = p10 >= 30 ? '✅ 已過關・進入' : (p10 > 0 ? `▶ 繼續 (${p10}/30)` : '▶ 立即遊玩');
+      } else {
+        optCard10.classList.remove('unlocked');
+        optBtn10.textContent = '🔒 禮包內含';
+      }
+    }
+  };
+  refreshMenuStatus();
+
+  document.getElementById('optCard_10').addEventListener('click', () => {
+    initAudio();
+    if (!unlockedPaidSet.has(10)) {
+      unlockedPaidSet.add(10);
+      savePaidSet();
+      refreshMenuStatus();
+      playUnlockChime();
+      const pw5 = document.getElementById('paywallLv5');
+      if (pw5) pw5.style.display = 'none';
+      startLevel(10);
+      showToast('🎉 模擬付款 NT$ 20 成功！已永久解鎖「🤖 銀河星艦機甲」', 3200);
+    } else {
+      const pw5 = document.getElementById('paywallLv5');
+      if (pw5) pw5.style.display = 'none';
+      startLevel(10);
+    }
+  });
+
+  const origDanceLv10 = getDanceTransform;
+  getDanceTransform = function(b, time) {
+    if (isDancing && currentLevel === 10) {
+      const t = (time - danceStartTime) * 0.009;
+      const hoverY = 0.25 + Math.abs(Math.sin(t * 2.2)) * 0.28;
+      let armPitch = 0;
+      if (b.part === 'rightArm') armPitch = -0.85 + Math.sin(t * 3.5) * 0.65;
+      if (b.part === 'leftArm') armPitch = -0.35 + Math.cos(t * 2.5) * 0.3;
+      return {
+        dx: Math.sin(t * 1.5) * 0.25,
+        dy: hoverY,
+        dz: 0,
+        armPitch,
+        headPitch: b.part === 'head' ? Math.sin(t * 2.2) * 0.12 : 0
+      };
+    }
+    return origDanceLv10(b, time);
+  };
+
+  const origCelebLv10 = triggerCelebration;
+  triggerCelebration = function(withSound = true) {
+    origCelebLv10(withSound && currentLevel !== 10);
+    if (currentLevel === 10 && withSound) playShuttleLaunchSound();
+  };
+
+  const origChromeLv10 = applyLevelChrome;
+  applyLevelChrome = function() {
+    origChromeLv10();
+    if (currentLevel === 10) {
+      winBanner.querySelector('h2').textContent = '🤖 銀河星艦機甲組裝完成！';
+      winBanner.querySelector('p').textContent = '太帥氣了！30 顆積木星艦機甲已拔出光束巨劍啟動能量爆發！';
+      document.getElementById('transformReplayBtn').textContent = '⚔️ 再次揮舞光束巨劍';
+    }
+  };
+  progress[11] = { placedIds: [], shuffledGroups: null, selectedGroupKey: null };
+
+  const origRefreshMenuLv11 = refreshMenuStatus;
+  refreshMenuStatus = function() {
+    origRefreshMenuLv11();
+    const optCard11 = document.getElementById('optCard_11');
+    const optBtn11 = document.getElementById('optBtn_11');
+    if (optCard11 && optBtn11) {
+      if (unlockedPaidSet.has(11)) {
+        optCard11.classList.add('unlocked');
+        const p11 = countPlaced(11);
+        optBtn11.textContent = p11 >= 30 ? '✅ 已過關・進入' : (p11 > 0 ? `▶ 繼續 (${p11}/30)` : '▶ 立即遊玩');
+      } else {
+        optCard11.classList.remove('unlocked');
+        optBtn11.textContent = '🔒 禮包內含';
+      }
+    }
+  };
+  refreshMenuStatus();
+
+  document.getElementById('optCard_11').addEventListener('click', () => {
+    initAudio();
+    if (!unlockedPaidSet.has(11)) {
+      unlockedPaidSet.add(11);
+      savePaidSet();
+      refreshMenuStatus();
+      playUnlockChime();
+      const pw5 = document.getElementById('paywallLv5');
+      if (pw5) pw5.style.display = 'none';
+      startLevel(11);
+      showToast('🎉 模擬付款 NT$ 20 成功！已永久解鎖「🔥 涅槃火鳳凰」', 3200);
+    } else {
+      const pw5 = document.getElementById('paywallLv5');
+      if (pw5) pw5.style.display = 'none';
+      startLevel(11);
+    }
+  });
+
+  const origDanceLv11 = getDanceTransform;
+  getDanceTransform = function(b, time) {
+    if (isDancing && currentLevel === 11) {
+      const t = (time - danceStartTime) * 0.008;
+      if (b.part === 'base') return { dx: 0, dy: 0, dz: 0, armPitch: 0 };
+      const soarY = 0.5 + Math.sin(t * 2.0) * 0.3;
+      const flap = Math.sin(t * 3.4);
+      let dx = 0, dy = soarY, dz = 0;
+      if (b.part === 'leftWing' || b.part === 'rightWing') {
+        dy += flap * (Math.abs(b.x) > 3.2 ? 0.78 : 0.36);
+      }
+      if (b.part === 'tail') {
+        dy += Math.sin(t * 2.8 + (b.wag || 1)) * 0.25;
+        dx = Math.sin(t * 2.2) * 0.28 * (b.wag || 1);
+      }
+      if (b.part === 'halo') {
+        dy += 0.2 + Math.cos(t * 3.0) * 0.22;
+      }
+      return {
+        dx, dy, dz, armPitch: 0,
+        headPitch: (b.part === 'head' || b.part === 'neck') ? (Math.sin(t * 2.0) * 0.2) : 0
+      };
+    }
+    return origDanceLv11(b, time);
+  };
+
+  const origCelebLv11 = triggerCelebration;
+  triggerCelebration = function(withSound = true) {
+    origCelebLv11(withSound && currentLevel !== 11);
+    if (currentLevel === 11 && withSound) {
+      playUnlockChime();
+      spawnRoarBurst();
+    }
+  };
+
+  const origChromeLv11 = applyLevelChrome;
+  applyLevelChrome = function() {
+    origChromeLv11();
+    if (currentLevel === 11) {
+      winBanner.querySelector('h2').textContent = '🔥 涅槃火鳳凰組裝完成！';
+      winBanner.querySelector('p').textContent = '太絢麗了！30 顆積木火鳳凰已浴火重生展翅翺翔！';
+      document.getElementById('transformReplayBtn').textContent = '🔥 再次浴火飛舞';
+    }
+  };
+
+
+  /* LV6_HOOKS_START */
+  const paywallLv6 = document.getElementById('paywallLv6');
+  const lv6CardEl = document.getElementById('lv6Card');
+  if (lv6CardEl) {
+    lv6CardEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      initAudio();
+      if (paywallLv6) paywallLv6.style.display = 'flex';
+    });
+  }
+  const pw6Close = document.getElementById('paywallLv6Close');
+  if (pw6Close) {
+    pw6Close.addEventListener('click', () => {
+      if (paywallLv6) paywallLv6.style.display = 'none';
+    });
+  }
+
+  progress[12] = progress[12] || { placedIds: [], shuffledGroups: null, selectedGroupKey: null };
+  progress[13] = progress[13] || { placedIds: [], shuffledGroups: null, selectedGroupKey: null };
+  progress[14] = progress[14] || { placedIds: [], shuffledGroups: null, selectedGroupKey: null };
+
+  const origBlocksForLv12 = blocksFor;
+  blocksFor = function(level) {
+    if (level === 12) return LEVEL12_BLOCKS;
+    if (level === 13) return LEVEL13_BLOCKS;
+    return origBlocksForLv12(level);
+  };
+
+  const origRefreshMenuLv12 = refreshMenuStatus;
+  refreshMenuStatus = function() {
+    origRefreshMenuLv12();
+    const lv6Card = document.getElementById('lv6Card');
+    const lv6Status = document.getElementById('lv6Status');
+    const lv6Count = [12, 13, 14].filter(n => unlockedPaidSet.has(n)).length;
+    if (lv6Card && lv6Status) {
+      if (lv6Count === 0) {
+        lv6Card.classList.add('locked'); lv6Card.classList.remove('unlocked-vip');
+        lv6Status.textContent = '🔒 點擊挑選載具造型解鎖（0 / 3 已解鎖）';
+      } else {
+        lv6Card.classList.remove('locked'); lv6Card.classList.add('unlocked-vip');
+        lv6Status.textContent = `✨ 已解鎖 ${lv6Count} / 3 款載具造型・點擊選擇遊玩`;
+      }
+    }
+    [12, 13, 14].forEach(sub => {
+      const optCard = document.getElementById(`optCard_${sub}`);
+      const optBtn = document.getElementById(`optBtn_${sub}`);
+      if (optCard && optBtn) {
+        if (unlockedPaidSet.has(sub)) {
+          optCard.classList.add('unlocked');
+          const pCnt = countPlaced(sub);
+          optBtn.textContent = pCnt >= 34 ? '✅ 已過關・進入' : (pCnt > 0 ? `▶ 繼續 (${pCnt}/34)` : '▶ 立即遊玩');
+        } else {
+          optCard.classList.remove('unlocked');
+          optBtn.textContent = '🔒 禮包內含';
+        }
+      }
+    });
+  };
+  refreshMenuStatus();
+
+  const opt12 = document.getElementById('optCard_12');
+  if (opt12) {
+    opt12.addEventListener('click', () => {
+      initAudio();
+      if (!unlockedPaidSet.has(12)) {
+        unlockedPaidSet.add(12);
+        savePaidSet();
+        refreshMenuStatus();
+        playUnlockChime();
+        if (paywallLv6) paywallLv6.style.display = 'none';
+        startLevel(12);
+        showToast('🎉 模擬付款 NT$ 20 成功！已永久解鎖「🚁 雷霆武裝直升機」', 3200);
+      } else {
+        if (paywallLv6) paywallLv6.style.display = 'none';
+        startLevel(12);
+      }
+    });
+  }
+
+  const opt13 = document.getElementById('optCard_13');
+  if (opt13) {
+    opt13.addEventListener('click', () => {
+      initAudio();
+      if (!unlockedPaidSet.has(13)) {
+        unlockedPaidSet.add(13);
+        savePaidSet();
+        refreshMenuStatus();
+        playUnlockChime();
+        if (paywallLv6) paywallLv6.style.display = 'none';
+        startLevel(13);
+        showToast('🎉 模擬付款 NT$ 20 成功！已永久解鎖「🏎️ 極速超跑概念車」', 3200);
+      } else {
+        if (paywallLv6) paywallLv6.style.display = 'none';
+        startLevel(13);
+      }
+    });
+  }
+
+  const opt14 = document.getElementById('optCard_14');
+  if (opt14) {
+    opt14.addEventListener('click', () => {
+      initAudio();
+      playTone(520, 'sine', 0.12, 0.18);
+      showToast('🚂 「經典蒸汽觀光火車」藍圖即將在 v18 登場，敬請期待！', 2600);
+    });
+  }
+
+  function spawnCarExhaustFlame() {
+    for (let i = 0; i < 24; i++) {
+      particles.push({
+        x: (Math.random() > 0.5 ? 0.55 : -0.55) + (Math.random() - 0.5) * 0.25,
+        y: 0.65 + Math.random() * 0.25,
+        z: -3.35 - Math.random() * 0.4,
+        vx: (Math.random() - 0.5) * 0.12,
+        vy: 0.04 + Math.random() * 0.1,
+        vz: -0.22 - Math.random() * 0.25,
+        color: Math.random() > 0.4 ? '#ff6d00' : '#00e5ff',
+        life: 1
+      });
+    }
+  }
+
+  const origDanceLv12 = getDanceTransform;
+  getDanceTransform = function(b, time) {
+    if (isDancing && currentLevel === 12) {
+      const t = (time - danceStartTime) * 0.01;
+      const hoverY = 0.68 + Math.sin(t * 2.1) * 0.28;
+      const swayX = Math.sin(t * 1.4) * 0.22;
+      const tiltZ = Math.cos(t * 1.6) * 0.16;
+      if (b.part === 'mainRotor') {
+        const pivotZ = -0.25;
+        const rx = b.x;
+        const rz = b.z - pivotZ;
+        const ang = t * 14.0;
+        const nx = rx * Math.cos(ang) - rz * Math.sin(ang);
+        const nz = rx * Math.sin(ang) + rz * Math.cos(ang);
+        return {
+          dx: swayX + (nx - rx),
+          dy: hoverY,
+          dz: tiltZ + (nz - rz),
+          armPitch: 0
+        };
+      }
+      if (b.part === 'tailRotor') {
+        return {
+          dx: swayX,
+          dy: hoverY + Math.sin(t * 18.0) * 0.25,
+          dz: tiltZ + Math.cos(t * 18.0) * 0.25,
+          armPitch: 0
+        };
+      }
+      return { dx: swayX, dy: hoverY, dz: tiltZ, armPitch: 0 };
+    }
+    if (isDancing && currentLevel === 13) {
+      const t = (time - danceStartTime) * 0.011;
+      const driftX = Math.sin(t * 2.2) * 0.65;
+      const sprintZ = Math.sin(t * 1.5) * 0.85;
+      const revBounce = Math.abs(Math.sin(t * 9.0)) * 0.07;
+      let doorLiftY = 0, doorSpreadX = 0;
+      if (b.part === 'leftDoor') {
+        const open = Math.max(0, Math.sin(t * 1.8));
+        doorLiftY = open * 0.72;
+        doorSpreadX = -open * 0.28;
+      }
+      if (b.part === 'rightDoor') {
+        const open = Math.max(0, Math.sin(t * 1.8));
+        doorLiftY = open * 0.72;
+        doorSpreadX = open * 0.28;
+      }
+      return {
+        dx: driftX + doorSpreadX,
+        dy: (b.part === 'wheel' ? 0 : revBounce) + doorLiftY,
+        dz: sprintZ,
+        armPitch: 0
+      };
+    }
+    return origDanceLv12(b, time);
+  };
+
+  const origCelebLv12 = triggerCelebration;
+  triggerCelebration = function(withSound = true) {
+    origCelebLv12(withSound && currentLevel !== 12 && currentLevel !== 13);
+    if (currentLevel === 12 && withSound) playShuttleLaunchSound();
+    if (currentLevel === 13) {
+      if (withSound) playShuttleLaunchSound();
+      spawnCarExhaustFlame();
+    }
+  };
+
+  const origChromeLv12 = applyLevelChrome;
+  applyLevelChrome = function() {
+    origChromeLv12();
+    if (currentLevel === 12) {
+      winBanner.querySelector('h2').textContent = '🚁 雷霆武裝直升機組裝完成！';
+      winBanner.querySelector('p').textContent = '太帥氣了！34 顆積木武裝直升機已啟動主旋翼騰空起飛！';
+      document.getElementById('transformReplayBtn').textContent = '🌀 再次旋翼起飛';
+    }
+    if (currentLevel === 13) {
+      winBanner.querySelector('h2').textContent = '🏎️ 極速超跑概念車組裝完成！';
+      winBanner.querySelector('p').textContent = '太狂野了！34 顆積木概念超跑已掀開剪刀門引擎轟鳴衝刺甩尾！';
+      document.getElementById('transformReplayBtn').textContent = '🔥 再次轟鳴甩尾衝刺';
+    }
+  };
+/* LV6_HOOKS_END */
+  (() => {
+  const LEVEL14_BLOCKS = [
+    { id: 1, layer: 1, label: "4×2 後枕木座", shape: "4x2", color: "#4e342e", x: 0, y: 0, z: -2.2, w: 2.6, h: 0.35, d: 2.4, sx: 4, sz: 2, part: "track" },
+    { id: 2, layer: 1, label: "4×2 前枕木座", shape: "4x2", color: "#4e342e", x: 0, y: 0, z: 1.2, w: 2.6, h: 0.35, d: 2.6, sx: 4, sz: 2, part: "track" },
+    { id: 3, layer: 1, label: "1×2 左銀鋼軌", shape: "1x2", color: "#b0bec5", x: -0.95, y: 0.35, z: -0.4, w: 0.32, h: 0.25, d: 6.4, sx: 1, sz: 2, part: "track" },
+    { id: 4, layer: 1, label: "1×2 右銀鋼軌", shape: "1x2", color: "#b0bec5", x: 0.95, y: 0.35, z: -0.4, w: 0.32, h: 0.25, d: 6.4, sx: 1, sz: 2, part: "track" },
+    { id: 5, layer: 2, label: "1×2 左前紅輪", shape: "1x2", color: "#d32f2f", x: -1.15, y: 0.6, z: 1.75, w: 0.38, h: 0.85, d: 0.95, sx: 1, sz: 2, part: "train" },
+    { id: 6, layer: 2, label: "1×2 右前紅輪", shape: "1x2", color: "#d32f2f", x: 1.15, y: 0.6, z: 1.75, w: 0.38, h: 0.85, d: 0.95, sx: 1, sz: 2, part: "train" },
+    { id: 7, layer: 2, label: "1×2 左中驅動輪", shape: "1x2", color: "#b71c1c", x: -1.18, y: 0.6, z: 0.45, w: 0.42, h: 0.95, d: 1.05, sx: 1, sz: 2, part: "train" },
+    { id: 8, layer: 2, label: "1×2 右中驅動輪", shape: "1x2", color: "#b71c1c", x: 1.18, y: 0.6, z: 0.45, w: 0.42, h: 0.95, d: 1.05, sx: 1, sz: 2, part: "train" },
+    { id: 9, layer: 2, label: "2×2 客車輪組", shape: "2x2", color: "#263238", x: 0, y: 0.6, z: -2.05, w: 2.15, h: 0.75, d: 1.85, sx: 2, sz: 2, part: "train" },
+    { id: 10, layer: 2, label: "2×1 紅色排障器", shape: "2x1", color: "#ff1744", x: 0, y: 0.62, z: 2.75, w: 1.85, h: 0.55, d: 0.55, sx: 2, sz: 1, part: "train" },
+    { id: 11, layer: 3, label: "2×3 車頭黑底盤", shape: "2x3", color: "#212121", x: 0, y: 1.25, z: 1.15, w: 1.95, h: 0.45, d: 2.75, sx: 2, sz: 3, part: "train" },
+    { id: 12, layer: 3, label: "2×3 客車黑底盤", shape: "2x3", color: "#212121", x: 0, y: 1.25, z: -2.05, w: 1.95, h: 0.45, d: 2.35, sx: 2, sz: 3, part: "train" },
+    { id: 13, layer: 3, label: "1×1 黃金連結鉤", shape: "1x1", color: "#ffd600", x: 0, y: 1.28, z: -0.55, w: 0.75, h: 0.38, d: 0.65, sx: 1, sz: 1, part: "train" },
+    { id: 14, layer: 3, label: "2×1 金色前保險桿", shape: "2x1", color: "#ffab00", x: 0, y: 1.25, z: 2.65, w: 1.95, h: 0.42, d: 0.35, sx: 2, sz: 1, part: "train" },
+    { id: 15, layer: 4, label: "2×3 墨綠鍋爐座", shape: "2x3", color: "#1b5e20", x: 0, y: 1.7, z: 1.45, w: 1.55, h: 0.75, d: 2.05, sx: 2, sz: 3, part: "train" },
+    { id: 16, layer: 4, label: "2×2 駕駛室底座", shape: "2x2", color: "#b71c1c", x: 0, y: 1.7, z: -0.05, w: 1.85, h: 0.85, d: 0.95, sx: 2, sz: 2, part: "train" },
+    { id: 17, layer: 4, label: "2×3 皇家紅客車身", shape: "2x3", color: "#c62828", x: 0, y: 1.7, z: -2.05, w: 1.85, h: 0.85, d: 2.25, sx: 2, sz: 3, part: "train" },
+    { id: 18, layer: 4, label: "1×1 黃金頭燈座", shape: "1x1", color: "#ffd600", x: 0, y: 1.95, z: 2.55, w: 0.65, h: 0.55, d: 0.32, sx: 1, sz: 1, part: "train" },
+    { id: 19, layer: 5, label: "2×3 經典黑鍋爐", shape: "2x3", color: "#263238", x: 0, y: 2.45, z: 1.45, w: 1.45, h: 0.85, d: 2.0, sx: 2, sz: 3, part: "train" },
+    { id: 20, layer: 5, label: "2×1 黃金鍋爐環", shape: "2x1", color: "#ffd600", x: 0, y: 2.45, z: 1.85, w: 1.55, h: 0.88, d: 0.32, sx: 2, sz: 1, part: "train" },
+    { id: 21, layer: 5, label: "2×1 黃金鍋爐環", shape: "2x1", color: "#ffd600", x: 0, y: 2.45, z: 0.95, w: 1.55, h: 0.88, d: 0.32, sx: 2, sz: 1, part: "train" },
+    { id: 22, layer: 5, label: "2×3 客車金腰線", shape: "2x3", color: "#ffab00", x: 0, y: 2.55, z: -2.05, w: 1.88, h: 0.25, d: 2.25, sx: 2, sz: 3, part: "train" },
+    { id: 23, layer: 6, label: "2×2 駕駛室紅壁", shape: "2x2", color: "#d32f2f", x: 0, y: 2.55, z: -0.05, w: 1.85, h: 1.05, d: 0.95, sx: 2, sz: 2, part: "train" },
+    { id: 24, layer: 6, label: "2×1 駕駛瞭望窗", shape: "2x1", color: "#00e5ff", x: 0, y: 2.95, z: 0.45, w: 1.45, h: 0.55, d: 0.22, sx: 2, sz: 1, part: "train" },
+    { id: 25, layer: 6, label: "2×3 觀光全景窗", shape: "2x3", color: "#81d4fa", x: 0, y: 2.8, z: -2.05, w: 1.78, h: 0.85, d: 2.15, sx: 2, sz: 3, part: "train" },
+    { id: 26, layer: 6, label: "1×1 黃金蒸汽鐘", shape: "1x1", color: "#ffd600", x: 0, y: 3.3, z: 1.15, w: 0.52, h: 0.45, d: 0.52, sx: 1, sz: 1, part: "train" },
+    { id: 27, layer: 7, label: "1×1 蒸汽煙囪柱", shape: "1x1", color: "#212121", x: 0, y: 3.3, z: 2.05, w: 0.58, h: 0.75, d: 0.58, sx: 1, sz: 1, part: "train" },
+    { id: 28, layer: 7, label: "2×2 駕駛室黑頂", shape: "2x2", color: "#37474f", x: 0, y: 3.6, z: -0.05, w: 2.05, h: 0.35, d: 1.15, sx: 2, sz: 2, part: "train" },
+    { id: 29, layer: 7, label: "2×3 客車典雅頂", shape: "2x3", color: "#37474f", x: 0, y: 3.65, z: -2.05, w: 2.0, h: 0.35, d: 2.35, sx: 2, sz: 3, part: "train" },
+    { id: 30, layer: 7, label: "1×1 黃金汽笛管", shape: "1x1", color: "#ffab00", x: 0, y: 3.6, z: 0.65, w: 0.38, h: 0.48, d: 0.38, sx: 1, sz: 1, part: "train" },
+    { id: 31, layer: 8, label: "1×1 喇叭煙囪口", shape: "1x1", color: "#ffd600", x: 0, y: 4.05, z: 2.05, w: 0.78, h: 0.38, d: 0.78, sx: 1, sz: 1, part: "train" },
+    { id: 32, layer: 8, label: "1×2 客車天窗飾", shape: "1x2", color: "#ffd600", x: 0, y: 4.0, z: -2.05, w: 0.85, h: 0.32, d: 1.45, sx: 1, sz: 2, part: "train" },
+    { id: 33, layer: 8, label: "1×1 蓬鬆白蒸汽", shape: "1x1", color: "#ffffff", x: 0, y: 4.55, z: 1.95, w: 0.75, h: 0.55, d: 0.75, sx: 1, sz: 1, part: "steam" },
+    { id: 34, layer: 8, label: "1×1 飄浮蒸汽雲", shape: "1x1", color: "#eceff1", x: 0, y: 5.15, z: 1.55, w: 0.95, h: 0.52, d: 0.95, sx: 1, sz: 1, part: "steam" }
+  ];
+  const origRefreshAll = refreshMenuStatus;
+  refreshMenuStatus = () => {
+    [[3,4,5],[6,7,8],[9,10,11],[12,13,14]].forEach(g => { if (g.some(x => unlockedPaidSet.has(x))) g.forEach(x => unlockedPaidSet.add(x)); });
+    origRefreshAll();
+  };
+  const origBF = blocksFor;
+  blocksFor = lv => lv === 14 ? LEVEL14_BLOCKS : origBF(lv);
+  const opt14 = document.getElementById("optCard_14");
+  if (opt14) {
+    const c14 = opt14.cloneNode(true);
+    opt14.parentNode.replaceChild(c14, opt14);
+    c14.onclick = () => { document.getElementById("paywallLv6").style.display = "none"; startLevel(14); };
+  }
+  const origD = getDanceTransform;
+  getDanceTransform = (b, time) => {
+    if (isDancing && currentLevel === 14) {
+      if (b.part === "track") return { dx: 0, dy: 0, dz: 0, armPitch: 0 };
+      const t = (time - danceStartTime) * 0.008, cz = Math.sin(t * 1.5) * 0.75, cy = Math.abs(Math.sin(t * 7.5)) * 0.06;
+      if (b.part === "steam") return { dx: Math.sin(t * 3) * 0.28, dy: cy + Math.abs(Math.sin(t * 2.5)) * 0.45, dz: cz - 0.25, armPitch: 0 };
+      return { dx: 0, dy: cy, dz: cz, armPitch: 0 };
+    }
+    return origD(b, time);
+  };
+  const origC = triggerCelebration;
+  triggerCelebration = (ws = true) => {
+    origC(ws && currentLevel !== 14);
+    if (currentLevel === 14) {
+      if (ws) { playTone(330, "sawtooth", 0.35, 0.22, 0); playTone(330, "sawtooth", 0.55, 0.24, 0.42); }
+      for (let i = 0; i < 22; i++) particles.push({ x: (Math.random() - 0.5) * 0.45, y: 4.5, z: 2.05, vx: (Math.random() - 0.5) * 0.08, vy: 0.16, vz: -0.15, color: "#ffffff", life: 1 });
+    }
+  };
+  const origCh = applyLevelChrome;
+  applyLevelChrome = () => {
+    origCh();
+    if (currentLevel === 14) {
+      winBanner.querySelector("h2").textContent = "🚂 經典蒸汽觀光火車組裝完成！";
+      winBanner.querySelector("p").textContent = "嗚——嗚——！34 顆積木蒸汽火車已冒出白煙沿著鐵軌出發！";
+      document.getElementById("transformReplayBtn").textContent = "💨 再次鳴笛冒煙出發";
+    }
+  };
+})();
+  const LEVEL15_BLOCKS = ["1|1|4×2 遠古岩盤座|4x2|#5d4037|0|0|0|3.0|0.35|3.4|4|2|base","2|1|1×2 左暴龍巨爪|1x2|#33691e|-0.95|0.35|0.45|0.65|0.35|1.15|1|2|leg","3|1|1×2 右暴龍巨爪|1x2|#33691e|0.95|0.35|0.45|0.65|0.35|1.15|1|2|leg","4|1|1×1 黃金化石徽|1x1|#ffb300|0|0.35|1.35|0.65|0.25|0.45|1|1|base","5|2|1×2 左小腿肌|1x2|#558b2f|-0.95|0.7|0.25|0.58|0.75|0.75|1|2|leg","6|2|1×2 右小腿肌|1x2|#558b2f|0.95|0.7|0.25|0.58|0.75|0.75|1|2|leg","7|2|1×2 尾尖平衡塊|1x2|#33691e|0|1.25|-2.45|0.55|0.45|1.15|1|2|tail","8|2|1×1 尾尖骨刺|1x1|#aed581|0|1.7|-2.65|0.35|0.38|0.45|1|1|tail","9|3|2×2 左粗壯大腿|2x2|#689f38|-0.95|1.45|0.15|0.72|0.85|0.95|2|2|leg","10|3|2×2 右粗壯大腿|2x2|#689f38|0.95|1.45|0.15|0.72|0.85|0.95|2|2|leg","11|3|2×2 中段巨尾|2x2|#558b2f|0|1.55|-1.55|0.88|0.65|1.05|2|2|tail","12|3|1×1 中尾棘刺|1x1|#dce775|0|2.2|-1.65|0.38|0.42|0.48|1|1|tail","13|4|2×3 暴龍骨盆座|2x3|#33691e|0|1.95|-0.15|1.55|0.75|1.65|2|3|body","14|4|2×2 尾根粗基座|2x2|#558b2f|0|1.95|-0.95|1.18|0.75|0.85|2|2|tail","15|4|2×1 橘黃下腹甲|2x1|#ffb74d|0|2.0|0.75|1.15|0.68|0.45|2|1|body","16|4|1×1 尾根大骨刺|1x1|#dce775|0|2.7|-0.95|0.42|0.45|0.52|1|1|tail","17|5|2×3 霸王龍厚胸腔|2x3|#558b2f|0|2.7|0.25|1.65|0.95|1.55|2|3|body","18|5|2×1 橘黃胸腹甲|2x1|#ffa726|0|2.72|1.05|1.25|0.85|0.42|2|1|body","19|5|1×1 左迷你前爪|1x1|#aed581|-0.88|2.85|1.15|0.35|0.35|0.68|1|1|arm","20|5|1×1 右迷你前爪|1x1|#aed581|0.88|2.85|1.15|0.35|0.35|0.68|1|1|arm","21|5|1×1 下背脊骨刺|1x1|#dce775|0|3.15|-0.45|0.42|0.48|0.52|1|1|body","22|6|2×2 粗壯龍頸座|2x2|#689f38|0|3.65|0.65|1.25|0.85|1.05|2|2|body","23|6|2×1 頸前橘黃甲|2x1|#ffb74d|0|3.65|1.18|0.95|0.78|0.35|2|1|body","24|6|1×1 中背脊巨刺|1x1|#dce775|0|3.65|0.05|0.45|0.55|0.55|1|1|body","25|6|1×1 後頸尖骨刺|1x1|#dce775|0|4.15|0.25|0.42|0.48|0.48|1|1|body","26|7|2×2 暴龍下顎骨|2x2|#558b2f|0|4.35|1.35|1.05|0.42|1.35|2|2|jaw","27|7|2×1 下排白利齒|2x1|#ffffff|0|4.77|1.65|0.88|0.22|0.75|2|1|jaw","28|7|1×1 血紅巨舌頭|1x1|#e53935|0|4.77|1.15|0.55|0.18|0.55|1|1|jaw","29|7|2×1 後顱骨基座|2x1|#33691e|0|4.5|0.65|1.25|0.65|0.65|2|1|head","30|8|2×3 霸王龍巨頭顱|2x3|#689f38|0|5.15|1.25|1.28|0.72|1.65|2|3|head","31|8|2×1 上排白利齒|2x1|#ffffff|0|4.95|1.68|0.92|0.22|0.78|2|1|head","32|8|1×1 左烈焰龍眼|1x1|#ffea00|-0.66|5.42|1.05|0.22|0.32|0.35|1|1|head","33|8|1×1 右烈焰龍眼|1x1|#ffea00|0.66|5.42|1.05|0.22|0.32|0.35|1|1|head","34|9|2×1 左怒目眉骨|2x1|#33691e|-0.45|5.87|1.15|0.45|0.28|0.85|2|1|head","35|9|2×1 右怒目眉骨|2x1|#33691e|0.45|5.87|1.15|0.45|0.28|0.85|2|1|head","36|9|2×1 鼻樑雙鼻孔|2x1|#558b2f|0|5.87|1.82|0.75|0.25|0.45|2|1|head","37|9|1×1 頭頂霸王冠刺|1x1|#dce775|0|5.87|0.55|0.45|0.42|0.48|1|1|head","38|9|1×1 龍息金火光|1x1|#ff6d00|0|4.82|2.25|0.55|0.35|0.55|1|1|roar"].map(str => { const p = str.split("|"); return { id:+p[0], layer:+p[1], label:p[2], shape:p[3], color:p[4], x:+p[5], y:+p[6], z:+p[7], w:+p[8], h:+p[9], d:+p[10], sx:+p[11], sz:+p[12], part:p[13] }; });
+  const paywallLv7 = document.getElementById("paywallLv7");
+  document.getElementById("lv7Card").addEventListener("click", e => { e.stopPropagation(); initAudio(); syncLv7(); paywallLv7.style.display = "flex"; });
+  document.getElementById("paywallLv7Close").addEventListener("click", () => { paywallLv7.style.display = "none"; });
+  new Array(15, 16, 17).forEach(id => { progress[id] = progress[id] || { placedIds: new Array(), shuffledGroups: null, selectedGroupKey: null }; });
+  const origBlocksForLv15 = blocksFor; blocksFor = level => level === 15 ? LEVEL15_BLOCKS : origBlocksForLv15(level);
+  function syncLv7() {
+    const subs = new Array(15, 16, 17), ok = subs.some(n => unlockedPaidSet.has(n));
+    if (ok) subs.forEach(n => unlockedPaidSet.add(n));
+    const c7 = document.getElementById("lv7Card"), s7 = document.getElementById("lv7Status");
+    if (c7 && s7) { c7.classList.toggle("locked", !ok); c7.classList.toggle("unlocked-vip", ok); s7.textContent = ok ? "✨ 禮包已解鎖（全 3 款恐龍造型暢玩）" : "🔒 NT$ 30 禮包解鎖全 3 款造型"; }
+    const bn7 = document.getElementById("packBanner7");
+    if (bn7) {
+      bn7.style.background = ok ? "#e0f7fa" : "#fff8e1"; bn7.style.borderColor = ok ? "#00838f" : "#ff8f00";
+      bn7.innerHTML = ok ? "<b>✅ 已擁有【第7關恐龍禮包】全 3 款造型</b>" : "<b>💖 好玩請幫忙分享給朋友一起挑戰喔！</b><button type=\"button\" id=\"buyPack7Btn\" style=\"width:100%;background:#ffca28;color:#111;border:2px solid #222;border-radius:10px;padding:9px;font-size:15px;font-weight:900;cursor:pointer;margin-top:6px\">🎁 網頁試玩版・免費解鎖（原價 NT$ 30）</button>";
+      const b7 = document.getElementById("buyPack7Btn");
+      if (b7) b7.onclick = () => { initAudio(); subs.forEach(n => unlockedPaidSet.add(n)); savePaidSet(); playUnlockChime(); syncLv7(); refreshMenuStatus(); showToast("🎉 🎉 網頁試玩免費解鎖成功！好玩請幫忙分享喔！已解鎖【第7關遠古巨獸恐龍禮包】！", 3200); };
+    }
+    const oc15 = document.getElementById("optCard_15"), ob15 = document.getElementById("optBtn_15");
+    if (oc15 && ob15) {
+      oc15.classList.toggle("unlocked", ok);
+      if (ok) { const p15 = countPlaced(15); ob15.style.cssText = ""; ob15.textContent = p15 >= 38 ? "✅ 已過關・進入" : (p15 > 0 ? "▶ 繼續 (" + p15 + "/38)" : "▶ 立即遊玩"); }
+      else { ob15.textContent = "🔒 禮包內含"; ob15.style.cssText = "background:#eceff1;color:#546e7a;border-color:#90a4ae"; }
+    }
+    new Array(16, 17).forEach(sub => { const oc = document.getElementById("optCard_" + sub), ob = document.getElementById("optBtn_" + sub); if (oc && ob) { oc.classList.toggle("unlocked", ok); ob.textContent = ok ? "🚧 藍圖製作中" : "包含於禮包"; } });
+  }
+  document.getElementById("optCard_15").addEventListener("click", () => { initAudio(); if (!unlockedPaidSet.has(15)) { playErrorSound(); showToast("🔒 請先點上方「NT$ 30 解鎖本關全部 3 個模型」", 2400); return; } paywallLv7.style.display = "none"; startLevel(15); });
+  new Array(16, 17).forEach(sub => document.getElementById("optCard_" + sub).addEventListener("click", () => { initAudio(); showToast(unlockedPaidSet.has(15) ? "🦕 下一回合爺爺馬上幫你補上這隻恐龍！" : "🔒 請先購買上方 NT$ 30 恐龍禮包", 2200); }));
+  const origRefLv7 = refreshMenuStatus; refreshMenuStatus = () => { origRefLv7(); syncLv7(); };
+  const origDanceLv15 = getDanceTransform; getDanceTransform = (b, time) => { if (isDancing && currentLevel === 15) { if (b.part === "base") return { dx: 0, dy: 0, dz: 0, armPitch: 0 }; const t = (time - danceStartTime) * 0.009, stomp = Math.abs(Math.sin(t * 2.2)) * 0.16; if (b.part === "jaw") return { dx: 0, dy: stomp - Math.abs(Math.sin(t * 3.5)) * 0.25, dz: 0, armPitch: 0 }; if (b.part === "roar") return { dx: Math.sin(t * 6) * 0.15, dy: stomp, dz: Math.abs(Math.sin(t * 3.5)) * 0.45, armPitch: 0 }; if (b.part === "tail") return { dx: Math.sin(t * 2.5) * 0.35, dy: stomp, dz: 0, armPitch: 0 }; return { dx: 0, dy: stomp, dz: 0, armPitch: 0 }; } return origDanceLv15(b, time); };
+  const origCelebLv15 = triggerCelebration; triggerCelebration = (ws = true) => { origCelebLv15(ws && currentLevel !== 15); if (currentLevel === 15 && ws) playRexRoar(); };
+  const origChromeLv15 = applyLevelChrome; applyLevelChrome = () => { origChromeLv15(); if (currentLevel === 15) { winBanner.querySelector("h2").textContent = "🦖 遠古霸王暴龍組裝完成！"; winBanner.querySelector("p").textContent = "吼——！38 顆積木遠古霸王暴龍已張開巨顎震撼咆哮！"; document.getElementById("transformReplayBtn").textContent = "🔥 再次霸王咆哮甩尾"; } };
+  syncLv7();
+  const LEVEL16_BLOCKS = ["1|1|4×2 雲端蒼翠岩座|4x2|#2e7d32|0|0|0|3.2|0.35|3.8|4|2|base","2|1|1×2 左前巨柱象足|1x2|#1565c0|-1.05|0.35|1.05|0.72|0.75|0.85|1|2|leg","3|1|1×2 右前巨柱象足|1x2|#1565c0|1.05|0.35|1.05|0.72|0.75|0.85|1|2|leg","4|1|1×2 左後巨柱象足|1x2|#1565c0|-1.05|0.35|-0.85|0.72|0.75|0.85|1|2|leg","5|1|1×2 右後巨柱象足|1x2|#1565c0|1.05|0.35|-0.85|0.72|0.75|0.85|1|2|leg","6|2|1×2 左前長腿柱|1x2|#1e88e5|-1.05|1.1|1.05|0.68|0.95|0.78|1|2|leg","7|2|1×2 右前長腿柱|1x2|#1e88e5|1.05|1.1|1.05|0.68|0.95|0.78|1|2|leg","8|2|1×2 左後長腿柱|1x2|#1e88e5|-1.05|1.1|-0.85|0.68|0.95|0.78|1|2|leg","9|2|1×2 右後長腿柱|1x2|#1e88e5|1.05|1.1|-0.85|0.68|0.95|0.78|1|2|leg","10|2|1×2 尾尖雲藍塊|1x2|#4fc3f7|0|1.85|-2.85|0.48|0.42|1.15|1|2|tail","11|3|2×3 腕龍厚實腹甲|2x3|#42a5f5|0|2.05|0.1|1.75|0.75|2.45|2|3|body","12|3|2×2 中段長尾擺|2x2|#1e88e5|0|2.05|-1.85|0.85|0.58|1.25|2|2|tail","13|3|2×1 淺藍下胸甲|2x1|#81d4fa|0|2.08|1.42|1.25|0.68|0.45|2|1|body","14|3|1×1 尾背結晶棘|1x1|#fff59d|0|2.63|-1.95|0.38|0.35|0.45|1|1|tail","15|4|2×3 腕龍穹頂巨背|2x3|#1976d2|0|2.8|0.15|1.88|1.05|2.35|2|3|body","16|4|2×2 粗壯尾根座|2x2|#1e88e5|0|2.55|-1.25|1.22|0.75|0.95|2|2|tail","17|4|2×1 高聳前肩隆|2x1|#1565c0|0|3.35|0.95|1.55|0.65|0.85|2|1|body","18|4|1×1 背脊星光棘|1x1|#fff59d|0|3.85|0.15|0.45|0.42|0.55|1|1|body","19|4|1×1 後背星光棘|1x1|#fff59d|0|3.75|-0.55|0.42|0.38|0.48|1|1|body","20|5|2×2 長頸第一節|2x2|#1e88e5|0|4.0|1.25|1.05|0.95|0.95|2|2|neck","21|5|2×1 頸前天藍甲|2x1|#81d4fa|0|4.0|1.75|0.78|0.88|0.32|2|1|neck","22|5|1×1 頸後第一棘|1x1|#fff59d|0|4.25|0.72|0.36|0.38|0.38|1|1|neck","23|6|2×2 長頸第二節|2x2|#42a5f5|0|4.95|1.45|0.92|1.05|0.88|2|2|neck","24|6|2×1 頸中天藍甲|2x1|#b3e5fc|0|4.95|1.92|0.68|0.95|0.28|2|1|neck","25|6|1×1 頸後第二棘|1x1|#fff59d|0|5.25|0.95|0.34|0.38|0.38|1|1|neck","26|7|2×2 長頸第三節|2x2|#1e88e5|0|6.0|1.65|0.82|1.05|0.82|2|2|neck","27|7|2×1 頸上天藍甲|2x1|#81d4fa|0|6.0|2.08|0.58|0.95|0.26|2|1|neck","28|7|1×1 頸後第三棘|1x1|#fff59d|0|6.35|1.18|0.32|0.36|0.36|1|1|neck","29|8|2×2 腕龍優雅頭顱|2x2|#42a5f5|0|7.05|1.88|0.95|0.72|1.15|2|2|head","30|8|2×1 溫馴圓吻部|2x1|#81d4fa|0|7.02|2.55|0.78|0.55|0.65|2|1|head","31|8|1×1 左寶石大眼|1x1|#ffea00|-0.48|7.28|1.95|0.18|0.28|0.28|1|1|head","32|8|1×1 右寶石大眼|1x1|#ffea00|0.48|7.28|1.95|0.18|0.28|0.28|1|1|head","33|9|1×1 頭頂高聳鼻冠|1x1|#1565c0|0|7.77|2.05|0.52|0.58|0.62|1|1|head","34|9|1×1 鼻冠黃金頂|1x1|#ffd600|0|8.35|2.05|0.36|0.32|0.38|1|1|head","35|9|1×2 口銜翠綠嫩葉|1x2|#00e676|0|6.92|2.95|0.65|0.22|0.85|1|2|head","36|9|1×1 雲端飄浮白雲1|1x1|#ffffff|-1.45|7.85|1.45|0.85|0.38|0.65|1|1|cloud","37|9|1×1 雲端飄浮白雲2|1x1|#ffffff|1.55|8.15|1.25|0.95|0.42|0.68|1|1|cloud","38|9|1×1 雲端飄浮星光|1x1|#fff59d|0|8.75|1.65|0.45|0.45|0.45|1|1|cloud"].map(str => { const p = str.split("|"); return { id:+p[0], layer:+p[1], label:p[2], shape:p[3], color:p[4], x:+p[5], y:+p[6], z:+p[7], w:+p[8], h:+p[9], d:+p[10], sx:+p[11], sz:+p[12], part:p[13] }; });
+  const origBF16 = blocksFor; blocksFor = lv => lv === 16 ? LEVEL16_BLOCKS : origBF16(lv);
+  const origSync16 = syncLv7; syncLv7 = () => { origSync16(); const ok = unlockedPaidSet.has(15); const oc = document.getElementById("optCard_16"), ob = document.getElementById("optBtn_16"); if (oc && ob) { oc.classList.toggle("unlocked", ok); if (ok) { const p = countPlaced(16); ob.style.cssText = ""; ob.textContent = p >= 38 ? "✅ 已過關・進入" : (p > 0 ? "▶ 繼續 (" + p + "/38)" : "▶ 立即遊玩"); } else { ob.textContent = "🔒 禮包內含"; ob.style.cssText = "background:#eceff1;color:#546e7a;border-color:#90a4ae"; } oc.onclick = () => { initAudio(); if (!ok) { playErrorSound(); showToast("🔒 請先點上方「NT$ 30 解鎖本關全部 3 個模型」", 2400); return; } paywallLv7.style.display = "none"; startLevel(16); }; } }; syncLv7();
+  const origD16 = getDanceTransform; getDanceTransform = (b, time) => { if (isDancing && currentLevel === 16) { if (b.part === "base") return { dx: 0, dy: 0, dz: 0, armPitch: 0 }; const t = (time - danceStartTime) * 0.007; if (b.part === "cloud") return { dx: Math.sin(t * 1.8) * 0.35, dy: Math.cos(t * 2.2) * 0.25, dz: 0, armPitch: 0 }; if (b.part === "neck" || b.part === "head") return { dx: Math.sin(t * 1.5) * (b.y * 0.05), dy: Math.abs(Math.sin(t * 1.5)) * 0.14, dz: Math.cos(t * 1.5) * 0.12, armPitch: 0 }; if (b.part === "tail") return { dx: Math.sin(t * 2.2) * 0.32, dy: 0, dz: 0, armPitch: 0 }; return { dx: 0, dy: Math.abs(Math.sin(t * 1.5)) * 0.06, dz: 0, armPitch: 0 }; } return origD16(b, time); };
+  const origC16 = triggerCelebration; triggerCelebration = (ws = true) => { origC16(ws && currentLevel !== 16); if (currentLevel === 16 && ws) playUnlockChime(); };
+  const origCh16 = applyLevelChrome; applyLevelChrome = () => { origCh16(); if (currentLevel === 16) { winBanner.querySelector("h2").textContent = "🦕 長頸雲端腕龍組裝完成！"; winBanner.querySelector("p").textContent = "太壯觀了！38 顆積木長頸腕龍已高昂長頸穿梭雲端！"; document.getElementById("transformReplayBtn").textContent = "☁️ 再次雲端漫步"; } };
+  const LEVEL17_BLOCKS = ["1|1|4×2 遠古焦土岩座|4x2|#4e342e|0|0|0|3.2|0.35|3.8|4|2|base","2|1|1×2 左前裝甲蹄足|1x2|#37474f|-1.15|0.35|1.05|0.72|0.55|0.95|1|2|leg","3|1|1×2 右前裝甲蹄足|1x2|#37474f|1.15|0.35|1.05|0.72|0.55|0.95|1|2|leg","4|1|1×2 左後裝甲蹄足|1x2|#37474f|-1.15|0.35|-0.95|0.72|0.55|0.95|1|2|leg","5|1|1×2 右後裝甲蹄足|1x2|#37474f|1.15|0.35|-0.95|0.72|0.55|0.95|1|2|leg","6|2|1×2 左前鋼鐵粗腿|1x2|#546e7a|-1.15|0.9|1.0|0.68|0.85|0.82|1|2|leg","7|2|1×2 右前鋼鐵粗腿|1x2|#546e7a|1.15|0.9|1.0|0.68|0.85|0.82|1|2|leg","8|2|1×2 左後鋼鐵粗腿|1x2|#546e7a|-1.15|0.9|-0.9|0.68|0.85|0.82|1|2|leg","9|2|1×2 右後鋼鐵粗腿|1x2|#546e7a|1.15|0.9|-0.9|0.68|0.85|0.82|1|2|leg","10|2|1×1 黃金重裝尾錘|1x1|#ffb300|0|1.55|-2.85|0.58|0.48|0.75|1|1|tail","11|3|2×3 重裝厚實下腹|2x3|#607d8b|0|1.75|0.05|1.95|0.72|2.55|2|3|body","12|3|2×2 中段裝甲巨尾|2x2|#455a64|0|1.75|-1.95|0.88|0.55|1.25|2|2|tail","13|3|2×1 赤金前胸護甲|2x1|#ffa000|0|1.78|1.45|1.45|0.65|0.45|2|1|body","14|3|1×1 尾端鋼鐵棘刺|1x1|#ffd54f|0|2.3|-2.05|0.36|0.36|0.45|1|1|tail","15|4|2×3 三角龍鋼鐵背|2x3|#455a64|0|2.47|0.05|2.15|0.95|2.45|2|3|body","16|4|2×2 粗壯尾根護座|2x2|#546e7a|0|2.25|-1.35|1.25|0.72|0.95|2|2|tail","17|4|1×2 左側裝甲護板|1x2|#d84315|-1.18|2.45|0.05|0.32|0.78|1.85|1|2|body","18|4|1×2 右側裝甲護板|1x2|#d84315|1.18|2.45|0.05|0.32|0.78|1.85|1|2|body","19|5|2×2 粗壯頸部基座|2x2|#37474f|0|2.65|1.55|1.55|0.85|0.95|2|2|head","20|5|2×1 背脊重裝金甲|2x1|#ffb300|0|3.42|-0.15|1.15|0.38|1.65|2|1|body","21|5|1×1 後背鋼鐵棘刺|1x1|#ffe082|0|3.42|-1.05|0.42|0.42|0.48|1|1|body","22|5|2×1 頸下黃金護領|2x1|#ffa000|0|2.25|1.95|1.35|0.48|0.55|2|1|head","23|6|2×3 三角龍重裝頭|2x3|#546e7a|0|2.65|2.45|1.48|0.88|1.35|2|3|head","24|6|2×1 堅硬鸚鵡嘴喙|2x1|#ffd54f|0|2.52|3.35|0.88|0.58|0.75|2|1|head","25|6|1×1 鼻尖短衝鋒角|1x1|#ffffff|0|3.1|3.35|0.36|0.58|0.42|1|1|horn","26|6|1×1 左烈焰紅戰眼|1x1|#ff1744|-0.76|2.95|2.35|0.18|0.28|0.32|1|1|head","27|6|1×1 右烈焰紅戰眼|1x1|#ff1744|0.76|2.95|2.35|0.18|0.28|0.32|1|1|head","28|7|4×2 巨型扇形頭盾|4x2|#d84315|0|3.35|1.55|2.65|1.15|0.42|4|2|shield","29|7|1×2 左頭盾黃金邊|1x2|#ffd600|-1.42|3.45|1.58|0.28|1.15|0.46|1|2|shield","30|7|1×2 右頭盾黃金邊|1x2|#ffd600|1.42|3.45|1.58|0.28|1.15|0.46|1|2|shield","31|7|1×2 左額長角基座|1x2|#eceff1|-0.58|3.45|2.85|0.38|0.38|1.15|1|2|horn","32|7|1×2 右額長角基座|1x2|#eceff1|0.58|3.45|2.85|0.38|0.38|1.15|1|2|horn","33|8|1×2 左額白銀尖角|1x2|#ffffff|-0.58|3.65|3.85|0.28|0.28|1.05|1|2|horn","34|8|1×2 右額白銀尖角|1x2|#ffffff|0.58|3.65|3.85|0.28|0.28|1.05|1|2|horn","35|8|2×1 頭盾頂部金冠|2x1|#ffd600|0|4.5|1.55|2.25|0.35|0.42|2|1|shield","36|9|1×1 盾左棘刺尖角|1x1|#ffe082|-1.05|4.85|1.55|0.32|0.45|0.36|1|1|shield","37|9|1×1 盾中棘刺尖角|1x1|#ffe082|0|4.85|1.55|0.36|0.52|0.36|1|1|shield","38|9|1×1 盾右棘刺尖角|1x1|#ffe082|1.05|4.85|1.55|0.32|0.45|0.36|1|1|shield"].map(str => { const p = str.split("|"); return { id:+p[0], layer:+p[1], label:p[2], shape:p[3], color:p[4], x:+p[5], y:+p[6], z:+p[7], w:+p[8], h:+p[9], d:+p[10], sx:+p[11], sz:+p[12], part:p[13] }; });
+  const origBF17 = blocksFor; blocksFor = lv => lv === 17 ? LEVEL17_BLOCKS : origBF17(lv);
+  const origSync17 = syncLv7; syncLv7 = () => { origSync17(); const ok = unlockedPaidSet.has(15); const oc = document.getElementById("optCard_17"), ob = document.getElementById("optBtn_17"); if (oc && ob) { oc.classList.toggle("unlocked", ok); if (ok) { const p = countPlaced(17); ob.style.cssText = ""; ob.textContent = p >= 38 ? "✅ 已過關・進入" : (p > 0 ? "▶ 繼續 (" + p + "/38)" : "▶ 立即遊玩"); } else { ob.textContent = "🔒 禮包內含"; ob.style.cssText = "background:#eceff1;color:#546e7a;border-color:#90a4ae"; } oc.onclick = () => { initAudio(); if (!ok) { playErrorSound(); showToast("🔒 請先點上方「NT$ 30 解鎖本關全部 3 個模型」", 2400); return; } paywallLv7.style.display = "none"; startLevel(17); }; } }; syncLv7();
+  const origD17 = getDanceTransform; getDanceTransform = (b, time) => { if (isDancing && currentLevel === 17) { if (b.part === "base") return { dx: 0, dy: 0, dz: 0, armPitch: 0 }; const t = (time - danceStartTime) * 0.01, chargeZ = Math.sin(t * 2.4) * 0.65, stompY = Math.abs(Math.sin(t * 4.8)) * 0.1; if (b.part === "head" || b.part === "horn" || b.part === "shield") return { dx: 0, dy: stompY - Math.max(0, Math.sin(t * 2.4)) * 0.22, dz: chargeZ + 0.15, armPitch: 0 }; if (b.part === "tail") return { dx: Math.sin(t * 3.5) * 0.35, dy: stompY, dz: chargeZ, armPitch: 0 }; return { dx: 0, dy: stompY, dz: chargeZ, armPitch: 0 }; } return origD17(b, time); };
+  const origC17 = triggerCelebration; triggerCelebration = (ws = true) => { origC17(ws && currentLevel !== 17); if (currentLevel === 17 && ws) { playTone(95, "sawtooth", 0.35, 0.28, 0); playTone(72, "sawtooth", 0.55, 0.32, 0.22); } };
+  const origCh17 = applyLevelChrome; applyLevelChrome = () => { origCh17(); if (currentLevel === 17) { winBanner.querySelector("h2").textContent = "🦏 鋼鐵重裝三角龍組裝完成！"; winBanner.querySelector("p").textContent = "轟隆隆——！38 顆積木鋼鐵三角龍已低頭頂角震撼衝鋒！"; document.getElementById("transformReplayBtn").textContent = "⚡ 再次重裝衝鋒頂角"; } };
+  const LEVEL15_STEGO = ["1|1|4×2 遠古叢林岩座|4x2|#3e2723|0|0|0|3.2|0.35|3.8|4|2|base","2|1|1×2 左前翠綠巨足|1x2|#1b5e20|-1.05|0.35|1.05|0.68|0.55|0.92|1|2|leg","3|1|1×2 右前翠綠巨足|1x2|#1b5e20|1.05|0.35|1.05|0.68|0.55|0.92|1|2|leg","4|1|1×2 左後翠綠巨足|1x2|#1b5e20|-1.05|0.35|-0.95|0.72|0.58|0.95|1|2|leg","5|1|1×2 右後翠綠巨足|1x2|#1b5e20|1.05|0.35|-0.95|0.72|0.58|0.95|1|2|leg","6|2|1×2 左前粗壯前肢|1x2|#2e7d32|-1.05|0.9|1.0|0.62|0.78|0.78|1|2|leg","7|2|1×2 右前粗壯前肢|1x2|#2e7d32|1.05|0.9|1.0|0.62|0.78|0.78|1|2|leg","8|2|1×2 左後高聳後腿|1x2|#2e7d32|-1.05|0.93|-0.9|0.68|0.95|0.85|1|2|leg","9|2|1×2 右後高聳後腿|1x2|#2e7d32|1.05|0.93|-0.9|0.68|0.95|0.85|1|2|leg","10|2|1×2 尾尖長鞭基座|1x2|#1b5e20|0|1.65|-2.75|0.55|0.42|1.15|1|2|tail","11|3|2×3 劍龍厚實下腹|2x3|#388e3c|0|1.72|0.05|1.88|0.72|2.55|2|3|body","12|3|2×2 中段強健巨尾|2x2|#2e7d32|0|1.82|-1.85|0.88|0.58|1.25|2|2|tail","13|3|2×1 萊姆綠前胸甲|2x1|#9ccc65|0|1.68|1.42|1.35|0.62|0.45|2|1|body","14|3|1×1 左前流星尾刺|1x1|#ffd600|-0.48|1.85|-2.55|0.65|0.25|0.28|1|1|spike","15|3|1×1 右前流星尾刺|1x1|#ffd600|0.48|1.85|-2.55|0.65|0.25|0.28|1|1|spike","16|3|1×1 左後流星尾刺|1x1|#ffea00|-0.45|1.82|-3.12|0.62|0.24|0.26|1|1|spike","17|3|1×1 右後流星尾刺|1x1|#ffea00|0.45|1.82|-3.12|0.62|0.24|0.26|1|1|spike","18|4|2×3 劍龍拱形巨背|2x3|#1b5e20|0|2.44|-0.05|2.05|0.98|2.45|2|3|body","19|4|2×2 尾根粗壯基座|2x2|#2e7d32|0|2.35|-1.35|1.25|0.72|0.95|2|2|tail","20|4|1×2 左側叢林鱗甲|1x2|#43a047|-1.12|2.38|0.0|0.28|0.75|1.85|1|2|body","21|4|1×2 右側叢林鱗甲|1x2|#43a047|1.12|2.38|0.0|0.28|0.75|1.85|1|2|body","22|5|2×2 劍龍低垂頸座|2x2|#2e7d32|0|2.15|1.58|1.25|0.78|0.95|2|2|head","23|5|2×2 劍龍精緻頭顱|2x2|#388e3c|0|2.05|2.42|0.98|0.68|1.15|2|2|head","24|5|1×2 尖細草食嘴喙|1x2|#aed581|0|1.98|3.15|0.62|0.45|0.72|1|2|head","25|5|1×1 左閃電金戰眼|1x1|#00e5ff|-0.52|2.28|2.35|0.16|0.24|0.28|1|1|head","26|5|1×1 右閃電金戰眼|1x1|#00e5ff|0.52|2.28|2.35|0.16|0.24|0.28|1|1|head","27|6|1×2 左尾背小骨盾|1x2|#ffab00|-0.38|2.95|-1.55|0.24|0.68|0.72|1|2|plate","28|6|1×2 右尾背小骨盾|1x2|#ffab00|0.38|2.95|-1.55|0.24|0.68|0.72|1|2|plate","29|6|1×2 左前頸小骨盾|1x2|#ffab00|-0.36|2.85|1.25|0.24|0.65|0.68|1|2|plate","30|6|1×2 右前頸小骨盾|1x2|#ffab00|0.36|2.85|1.25|0.24|0.65|0.68|1|2|plate","31|7|1×2 左後背大骨盾|1x2|#ffd600|-0.45|3.42|-0.75|0.26|0.92|0.88|1|2|plate","32|7|1×2 右後背大骨盾|1x2|#ffd600|0.45|3.42|-0.75|0.26|0.92|0.88|1|2|plate","33|7|1×2 左前背大骨盾|1x2|#ffd600|-0.45|3.42|0.45|0.26|0.92|0.88|1|2|plate","34|7|1×2 右前背大骨盾|1x2|#ffd600|0.45|3.42|0.45|0.26|0.92|0.88|1|2|plate","35|8|1×2 左中央巨骨盾|1x2|#ffea00|-0.48|3.42|-0.15|0.28|1.18|0.98|1|2|plate","36|8|1×2 右中央巨骨盾|1x2|#ffea00|0.48|3.42|-0.15|0.28|1.18|0.98|1|2|plate","37|9|1×1 左中央雷霆尖|1x1|#00e5ff|-0.48|4.6|-0.15|0.24|0.45|0.48|1|1|plate","38|9|1×1 右中央雷霆尖|1x1|#00e5ff|0.48|4.6|-0.15|0.24|0.45|0.48|1|1|plate"].map(str => { const p = str.split("|"); return { id:+p[0], layer:+p[1], label:p[2], shape:p[3], color:p[4], x:+p[5], y:+p[6], z:+p[7], w:+p[8], h:+p[9], d:+p[10], sx:+p[11], sz:+p[12], part:p[13] }; });
+  const origBF15New = blocksFor; blocksFor = lv => lv === 15 ? LEVEL15_STEGO : origBF15New(lv);
+  const origD15New = getDanceTransform; getDanceTransform = (b, time) => { if (isDancing && currentLevel === 15) { if (b.part === "base") return { dx: 0, dy: 0, dz: 0, armPitch: 0 }; const t = (time - danceStartTime) * 0.01, whip = Math.sin(t * 3.2); if (b.part === "tail") return { dx: whip * 0.42, dy: Math.abs(whip) * 0.08, dz: 0, armPitch: 0 }; if (b.part === "spike") return { dx: whip * 0.68, dy: Math.abs(whip) * 0.12, dz: 0, armPitch: 0 }; if (b.part === "plate") return { dx: 0, dy: Math.abs(Math.sin(t * 6.0)) * 0.14, dz: 0, armPitch: 0 }; return { dx: 0, dy: Math.abs(Math.sin(t * 2.0)) * 0.06, dz: 0, armPitch: 0 }; } return origD15New(b, time); };
+  const origC15New = triggerCelebration; triggerCelebration = (ws = true) => { origC15New(ws && currentLevel !== 15); if (currentLevel === 15 && ws) { playTone(523.3, "triangle", 0.18, 0.25, 0); playTone(659.3, "triangle", 0.18, 0.25, 0.14); playTone(784.0, "sawtooth", 0.35, 0.28, 0.28); } };
+  const origCh15New = applyLevelChrome; applyLevelChrome = () => { origCh15New(); if (currentLevel === 15) { winBanner.querySelector("h2").textContent = "⚡ 雷霆劍龍組裝完成！"; winBanner.querySelector("p").textContent = "劈啪——！38 顆積木雷霆劍龍已閃耀黃金骨盾、橫掃流星尾錘！"; document.getElementById("transformReplayBtn").textContent = "⚡ 再次骨盾放電掃尾"; } };
+  function loop(t) { renderMainScene(t); renderPreviewScene(); requestAnimationFrame(loop); }
+
+  resize();
+  loadAllProgress();
+  refreshMenuStatus();
+  requestAnimationFrame(loop);
+})();
+</script>
+<style id="pack30-style">.pack-banner{background:#fff8e1;border:3px solid #ff8f00;border-radius:14px;padding:10px;margin-bottom:10px;text-align:center}.pack-banner.ok{background:#e0f7fa;border-color:#00838f}.pack-btn{width:100%;background:#ffca28;color:#111;border:2px solid #222;border-radius:10px;padding:9px;font-size:15px;font-weight:900;cursor:pointer;margin-top:6px}</style>
+<script id="pack30-script">(()=>{const P={3:{m:'paywall',c:'lv3Card',s:'lv3Status',n:'第3關史詩禮包',a:new Array(3,4,5)},4:{m:'paywallLv4',c:'lv4Card',s:'lv4Status',n:'第4關大師禮包',a:new Array(6,7,8)},5:{m:'paywallLv5',c:'lv5Card',s:'lv5Status',n:'第5關神話禮包',a:new Array(9,10,11)},6:{m:'paywallLv6',c:'lv6Card',s:'lv6Status',n:'第6關載具禮包',a:new Array(12,13,14)}};const gp=()=>{try{return new Set(JSON.parse(localStorage.getItem('lego_paid_set_v13')||'[]'))}catch(e){return new Set()}};const sp=x=>{try{localStorage.setItem('lego_paid_set_v13',JSON.stringify(Array.from(x)))}catch(e){}};const sync=()=>{const paid=gp();const rb=document.getElementById('relockTestBtn');if(rb)rb.style.display=paid.size>0?'block':'none';Object.entries(P).forEach(([k,v])=>{const ok=v.a.some(i=>paid.has(i)),card=document.getElementById(v.c),st=document.getElementById(v.s);if(card&&st){card.classList.toggle('locked',!ok);card.classList.toggle('unlocked-vip',ok);st.textContent=ok?'✨ 禮包已解鎖（全 3 款造型暢玩）':'🔒 NT$ 30 禮包解鎖全 3 款造型'}const md=document.getElementById(v.m);if(!md)return;const pc=md.querySelector('.pay-card');let bn=md.querySelector('.pack-banner');if(!bn&&pc){bn=document.createElement('div');bn.className='pack-banner';pc.insertBefore(bn,pc.querySelector('.pay-options'))}if(bn){bn.classList.toggle('ok',ok);bn.innerHTML=ok?'<b>✅ 已擁有【'+v.n+'】全 3 款造型</b>':'<b>💖 好玩請幫忙分享給朋友一起挑戰喔！</b><button type="button" class="pack-btn" data-pk="'+k+'">🎁 網頁試玩版・免費解鎖（原價 NT$ 30）</button>'}v.a.forEach(sub=>{const oc=document.getElementById('optCard_'+sub),ob=document.getElementById('optBtn_'+sub);if(!oc||!ob)return;oc.classList.toggle('unlocked',ok);if(ok){ob.style.cssText='';if(!ob.textContent.includes('過關')&&!ob.textContent.includes('繼續'))ob.textContent='▶ 立即遊玩'}else{ob.textContent='🔒 禮包內含';ob.style.cssText='background:#eceff1;color:#546e7a;border-color:#90a4ae'}})})};document.addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(b){e.stopImmediatePropagation();const v=P[b.dataset.pk],paid=gp();v.a.forEach(i=>paid.add(i));sp(paid);const fc=document.getElementById('optCard_'+v.a[0]);if(fc)fc.click();setTimeout(()=>{sync();const t=document.getElementById('toast');if(t){t.textContent='🎉 🎉 網頁試玩免費解鎖成功！好玩請幫忙分享喔！已解鎖【'+v.n+'】全部 3 款造型！';t.style.opacity='1'}},60);return}const oc=e.target.closest('.pay-opt-card');if(oc&&oc.dataset.sub){const sub=Number(oc.dataset.sub),ent=Object.values(P).find(v=>v.a.includes(sub));if(ent&&!ent.a.some(i=>gp().has(i))){e.stopImmediatePropagation();const t=document.getElementById('toast');if(t){t.textContent='💡 請點上方「NT$ 30 解鎖本關全部 3 個模型」一次開通！';t.style.opacity='1'}}}},true);document.addEventListener('click',()=>setTimeout(sync,30));setTimeout(sync,80)})();</script>
+<script>document.addEventListener("click",e=>{const c=e.target.closest("#lv6Card,#lv7Card");if(c){e.stopImmediatePropagation();const m={lv6Card:"paywallLv6",lv7Card:"paywallLv7"};const pw=document.getElementById(m[c.id]);if(pw)pw.style.display="flex";}},true);</script>
+</body>
+</html>
